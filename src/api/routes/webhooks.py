@@ -38,7 +38,7 @@ gmail_handler = GmailHandler()
 )
 async def whatsapp_webhook(request: Request):
     """
-    Handle Twilio WhatsApp webhooks.
+    Handle Twilio WhatsApp webhooks with AI agent integration.
 
     IMPORTANT: WhatsApp Sandbox does NOT support TwiML responses.
     We must use the Twilio API to send messages back.
@@ -52,39 +52,109 @@ async def whatsapp_webhook(request: Request):
         # Extract info
         from_number = str(form_data.get("From", ""))
         body_text = str(form_data.get("Body", ""))
+        profile_name = str(form_data.get("ProfileName", "")) or None
 
-        logger.info(f"From: {from_number}")
+        # Clean phone number
+        phone = from_number.replace("whatsapp:", "")
+
+        logger.info(f"From: {phone}")
+        logger.info(f"Name: {profile_name}")
         logger.info(f"Body: {body_text[:100] if body_text else 'empty'}")
 
-        # Send reply via Twilio API (NOT TwiML - sandbox doesn't support it)
-        if from_number and body_text:
-            try:
-                from twilio.rest import Client
+        if not from_number or not body_text:
+            return Response(status_code=200)
 
-                client = Client(
-                    settings.twilio_account_sid,
-                    settings.twilio_auth_token,
-                )
+        # Step 1: Find or create customer by phone
+        customer = await customer_service.find_or_create_by_phone(
+            phone=phone,
+            name=profile_name,
+            metadata={"source": "whatsapp"},
+        )
+        logger.info(f"Customer: {customer.id}")
 
-                # Ensure whatsapp: prefix
-                to_number = from_number if from_number.startswith("whatsapp:") else f"whatsapp:{from_number}"
-                from_wa = settings.twilio_whatsapp_number
-                if not from_wa.startswith("whatsapp:"):
-                    from_wa = f"whatsapp:{from_wa}"
+        # Step 2: Create conversation
+        conversation = await queries.create_conversation(
+            customer_id=customer.id,
+            channel="whatsapp",
+        )
 
-                # Send reply
-                message = client.messages.create(
-                    body=f"Got your message: '{body_text[:50]}'. CloudFlow Support received it!",
-                    from_=from_wa,
-                    to=to_number,
-                )
+        # Step 3: Create ticket
+        ticket_data = TicketCreate(
+            customer_id=customer.id,
+            conversation_id=conversation["id"],
+            source_channel="whatsapp",
+            subject=f"WhatsApp: {body_text[:50]}...",
+            priority=TicketPriority.MEDIUM,
+        )
+        ticket = await ticket_service.create_ticket(ticket_data)
+        logger.info(f"Ticket: {ticket.id}")
 
-                logger.info(f"=== Reply sent! SID: {message.sid} ===")
+        # Step 4: Store customer message
+        await queries.create_message(
+            conversation_id=conversation["id"],
+            role="user",
+            content=body_text,
+            channel="whatsapp",
+        )
 
-            except Exception as e:
-                logger.error(f"Failed to send reply: {type(e).__name__}: {e}")
+        # Step 5: Generate AI response
+        try:
+            from src.agent.customer_success_agent import CustomerSuccessAgent
 
-        # Return empty 200 to acknowledge webhook
+            agent = CustomerSuccessAgent()
+            ai_response = await agent.run(
+                message=body_text,
+                customer_id=str(customer.id),
+                ticket_id=str(ticket.id),
+                channel="whatsapp",
+                customer_name=profile_name,
+            )
+            logger.info(f"AI Response: {ai_response[:100]}...")
+        except Exception as e:
+            logger.error(f"AI agent failed: {e}")
+            ai_response = (
+                "Thanks for contacting CloudFlow Support! "
+                "I've received your message and will get back to you shortly. "
+                "Ticket ID: " + str(ticket.id)[:8]
+            )
+
+        # Step 6: Store AI response
+        await queries.create_message(
+            conversation_id=conversation["id"],
+            role="assistant",
+            content=ai_response,
+            channel="whatsapp",
+        )
+
+        # Step 7: Send reply via Twilio API
+        try:
+            from twilio.rest import Client
+
+            client = Client(
+                settings.twilio_account_sid,
+                settings.twilio_auth_token,
+            )
+
+            to_number = from_number if from_number.startswith("whatsapp:") else f"whatsapp:{from_number}"
+            from_wa = settings.twilio_whatsapp_number
+            if not from_wa.startswith("whatsapp:"):
+                from_wa = f"whatsapp:{from_wa}"
+
+            # Truncate for WhatsApp (max 1600 chars)
+            reply_text = ai_response[:1500] if len(ai_response) > 1500 else ai_response
+
+            message = client.messages.create(
+                body=reply_text,
+                from_=from_wa,
+                to=to_number,
+            )
+
+            logger.info(f"=== Reply sent! SID: {message.sid} ===")
+
+        except Exception as e:
+            logger.error(f"Failed to send reply: {type(e).__name__}: {e}")
+
+        # Return 200 to acknowledge webhook
         return Response(status_code=200)
 
     except Exception as e:

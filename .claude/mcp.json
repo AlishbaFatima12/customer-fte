@@ -1,0 +1,77 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/main/schemas/mcp.json",
+  "description": "MCP Configuration for Customer Success Digital FTE",
+  "servers": {
+    "customer-success-fte": {
+      "command": "python",
+      "args": ["src/mcp_server.py"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "OPENAI_API_KEY": "${env:OPENAI_API_KEY}",
+        "DATABASE_URL": "${env:DATABASE_URL}",
+        "KAFKA_BOOTSTRAP_SERVERS": "${env:KAFKA_BOOTSTRAP_SERVERS}"
+      },
+      "description": "Core Customer Success FTE tools for ticket management, knowledge search, and channel handling"
+    },
+    "postgresql": {
+      "command": "npx",
+      "args": ["-y", "@anthropic/mcp-server-postgres", "${env:DATABASE_URL}"],
+      "description": "Direct PostgreSQL access for complex queries"
+    }
+  },
+  "skill_mappings": {
+    "knowledge-search": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["search_kb"],
+      "token_savings": "97%",
+      "notes": "Compiles vector similarity search into lean skill"
+    },
+    "ticket-manager": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["create_support_ticket", "get_history"],
+      "token_savings": "90%",
+      "notes": "Compiles ticket CRUD operations"
+    },
+    "sentiment-analyzer": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["check_sentiment"],
+      "token_savings": "85%",
+      "notes": "Compiles sentiment analysis"
+    },
+    "channel-formatter": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["respond"],
+      "token_savings": "97%",
+      "notes": "Compiles channel-specific formatting"
+    },
+    "escalation-handler": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["escalate"],
+      "token_savings": "85%",
+      "notes": "Compiles escalation workflow"
+    },
+    "report-generator": {
+      "mcp_server": "customer-success-fte",
+      "tools": ["daily_report"],
+      "token_savings": "92%",
+      "notes": "Compiles report aggregation"
+    }
+  },
+  "progressive_loading": {
+    "enabled": true,
+    "stages": {
+      "discovery": {
+        "load": "description_only",
+        "tokens": "~30 per skill"
+      },
+      "activation": {
+        "load": "full_skill_md",
+        "tokens": "~150 per skill"
+      },
+      "execution": {
+        "load": "local_script",
+        "tokens": "0 (runs outside context)"
+      }
+    }
+  }
+}

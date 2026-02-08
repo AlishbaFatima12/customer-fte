@@ -1,0 +1,302 @@
+# Kafka Event Schemas
+# Customer Success Digital FTE - 8 Required Topics + 1 DLQ
+
+topics:
+  # ==================== Unified Incoming ====================
+  fte.tickets.incoming:
+    description: Unified incoming ticket events from all channels
+    partitions: 6
+    replication_factor: 1
+    consumer_group: message-processor
+    schema:
+      type: object
+      required: [event_id, channel, customer_identifier, content, timestamp]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Unique event identifier
+        channel:
+          type: string
+          enum: [email, whatsapp, web_form]
+        customer_identifier:
+          type: string
+          description: Email or phone number
+        customer_name:
+          type: string
+        subject:
+          type: string
+        content:
+          type: string
+          description: Message body
+        category:
+          type: string
+          enum: [general, technical, billing, feedback, bug_report]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+          default: medium
+        external_message_id:
+          type: string
+          description: Gmail message ID or Twilio SID
+        metadata:
+          type: object
+          description: Channel-specific metadata
+        timestamp:
+          type: string
+          format: date-time
+
+  # ==================== Channel-Specific Inbound ====================
+  fte.channels.email.inbound:
+    description: Incoming email messages from Gmail
+    partitions: 3
+    replication_factor: 1
+    consumer_group: message-processor
+    schema:
+      type: object
+      required: [from_email, subject, body, gmail_message_id]
+      properties:
+        from_email:
+          type: string
+          format: email
+        from_name:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        gmail_message_id:
+          type: string
+        gmail_thread_id:
+          type: string
+        has_attachments:
+          type: boolean
+          default: false
+        timestamp:
+          type: string
+          format: date-time
+
+  fte.channels.whatsapp.inbound:
+    description: Incoming WhatsApp messages from Twilio
+    partitions: 3
+    replication_factor: 1
+    consumer_group: message-processor
+    schema:
+      type: object
+      required: [from_phone, body, message_sid]
+      properties:
+        from_phone:
+          type: string
+          description: "Format: whatsapp:+1234567890"
+        body:
+          type: string
+        message_sid:
+          type: string
+          description: Twilio Message SID
+        num_media:
+          type: integer
+          default: 0
+        timestamp:
+          type: string
+          format: date-time
+
+  fte.channels.webform.inbound:
+    description: Incoming web form submissions
+    partitions: 3
+    replication_factor: 1
+    consumer_group: message-processor
+    schema:
+      type: object
+      required: [name, email, subject, category, message]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+        category:
+          type: string
+          enum: [general, technical, billing, feedback, bug_report]
+        priority:
+          type: string
+          enum: [low, medium, high]
+          default: medium
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+  # ==================== Channel-Specific Outbound ====================
+  fte.channels.email.outbound:
+    description: Outgoing email responses to send via Gmail
+    partitions: 3
+    replication_factor: 1
+    consumer_group: email-sender
+    schema:
+      type: object
+      required: [to_email, subject, body, ticket_id]
+      properties:
+        to_email:
+          type: string
+          format: email
+        subject:
+          type: string
+        body:
+          type: string
+          description: Formatted email with greeting and signature
+        ticket_id:
+          type: string
+          format: uuid
+        gmail_thread_id:
+          type: string
+          description: Thread ID for reply threading
+        conversation_id:
+          type: string
+          format: uuid
+
+  fte.channels.whatsapp.outbound:
+    description: Outgoing WhatsApp messages to send via Twilio
+    partitions: 3
+    replication_factor: 1
+    consumer_group: whatsapp-sender
+    schema:
+      type: object
+      required: [to_phone, body, ticket_id]
+      properties:
+        to_phone:
+          type: string
+          description: "Format: whatsapp:+1234567890"
+        body:
+          type: string
+          description: Concise message (160 chars preferred)
+        ticket_id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+
+  # ==================== Operations ====================
+  fte.escalations:
+    description: Escalation events for human support routing
+    partitions: 3
+    replication_factor: 1
+    consumer_group: escalation-handler
+    schema:
+      type: object
+      required: [ticket_id, reason, urgency, context]
+      properties:
+        ticket_id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+        customer_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+            - pricing_inquiry
+            - refund_request
+            - legal_compliance
+            - negative_sentiment
+            - human_requested
+            - information_unavailable
+            - recurring_issue
+            - inappropriate_language
+        urgency:
+          type: string
+          enum: [low, normal, high, critical]
+          default: normal
+        context:
+          type: object
+          description: Full conversation context snapshot
+          properties:
+            customer_email:
+              type: string
+            customer_phone:
+              type: string
+            channel:
+              type: string
+            message_count:
+              type: integer
+            sentiment_score:
+              type: number
+            recent_messages:
+              type: array
+              items:
+                type: object
+                properties:
+                  role:
+                    type: string
+                  content:
+                    type: string
+                  timestamp:
+                    type: string
+        timestamp:
+          type: string
+          format: date-time
+
+  fte.metrics:
+    description: Agent performance metrics events
+    partitions: 3
+    replication_factor: 1
+    consumer_group: metrics-collector
+    schema:
+      type: object
+      required: [metric_name, metric_value, timestamp]
+      properties:
+        metric_name:
+          type: string
+          description: |
+            Metric names:
+            - response_time_ms
+            - sentiment_score
+            - escalation_event
+            - ticket_created
+            - ticket_resolved
+            - knowledge_search_latency_ms
+            - channel_message_processed
+        metric_value:
+          type: number
+        channel:
+          type: string
+          enum: [email, whatsapp, web_form]
+        dimensions:
+          type: object
+          description: Additional metric dimensions
+        timestamp:
+          type: string
+          format: date-time
+
+  # ==================== Dead Letter Queue ====================
+  fte.dlq:
+    description: Failed messages for manual retry
+    partitions: 1
+    replication_factor: 1
+    consumer_group: dlq-monitor
+    retention_ms: 604800000  # 7 days
+    schema:
+      type: object
+      required: [original_topic, error, payload]
+      properties:
+        original_topic:
+          type: string
+        error:
+          type: string
+        error_type:
+          type: string
+        retry_count:
+          type: integer
+          default: 0
+        payload:
+          type: object
+          description: Original message that failed
+        failed_at:
+          type: string
+          format: date-time

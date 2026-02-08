@@ -1,0 +1,564 @@
+{
+  "sample_tickets": [
+    {
+      "id": 1,
+      "channel": "web_form",
+      "customer_email": "sarah.chen@techstartup.io",
+      "customer_name": "Sarah Chen",
+      "subject": "How do I connect PostgreSQL?",
+      "category": "technical",
+      "message": "Hi, I just signed up for CloudFlow and I'm trying to connect my PostgreSQL database. The connection keeps failing. Can you help?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 2,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0101",
+      "customer_name": "Mike Johnson",
+      "message": "How do I reset my password?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 3,
+      "channel": "email",
+      "customer_email": "jennifer.smith@acmecorp.com",
+      "customer_name": "Jennifer Smith",
+      "subject": "Dashboard not refreshing",
+      "message": "Hi CloudFlow team,\n\nMy main sales dashboard hasn't updated in 3 days. I've tried clicking refresh but nothing happens. This is really affecting our weekly reports.\n\nPlease help!\n\nJennifer",
+      "expected_response_type": "detailed",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 4,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0102",
+      "customer_name": "Unknown",
+      "message": "I want to talk to a human",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_human_requested"
+    },
+    {
+      "id": 5,
+      "channel": "web_form",
+      "customer_email": "david.park@retailbiz.com",
+      "customer_name": "David Park",
+      "subject": "How much does the Business plan cost?",
+      "category": "billing",
+      "message": "We're considering upgrading from Professional to Business. What's the pricing and what extra features do we get?",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_pricing"
+    },
+    {
+      "id": 6,
+      "channel": "email",
+      "customer_email": "lisa.wong@financeplus.com",
+      "customer_name": "Lisa Wong",
+      "subject": "URGENT: I want a refund",
+      "message": "I was charged $99 this month but I wanted to cancel. I need my money back immediately. This is unacceptable.",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_refund"
+    },
+    {
+      "id": 7,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0103",
+      "customer_name": "Alex Rivera",
+      "message": "How do I add a pie chart to my dashboard?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 8,
+      "channel": "web_form",
+      "customer_email": "tom.bradley@salesforce-user.com",
+      "customer_name": "Tom Bradley",
+      "subject": "Connecting Salesforce",
+      "category": "technical",
+      "message": "I'm trying to connect my Salesforce account but when I click authorize, nothing happens. Using Chrome browser.",
+      "expected_response_type": "helpful",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 9,
+      "channel": "email",
+      "customer_email": "emily.thompson@lawfirm.com",
+      "customer_name": "Emily Thompson",
+      "subject": "GDPR Data Request",
+      "message": "Hello,\n\nUnder GDPR Article 15, I am requesting a copy of all personal data you hold about me and my organization (lawfirm.com). Please also provide your data retention policy.\n\nThis is a formal request.\n\nEmily Thompson\nCompliance Officer",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_legal"
+    },
+    {
+      "id": 10,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0104",
+      "customer_name": "Chris Martinez",
+      "message": "Can I export my dashboard as PDF?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 11,
+      "channel": "web_form",
+      "customer_email": "amanda.jones@startupxyz.io",
+      "customer_name": "Amanda Jones",
+      "subject": "This is ridiculous! Nothing works!",
+      "category": "general",
+      "message": "I've been trying for 3 HOURS to get my data to show up. Your product is terrible. I'm going to tell everyone to avoid CloudFlow. Fix this NOW!",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_negative_sentiment"
+    },
+    {
+      "id": 12,
+      "channel": "email",
+      "customer_email": "robert.kim@enterprise.com",
+      "customer_name": "Robert Kim",
+      "subject": "API rate limiting question",
+      "message": "Hi,\n\nWe're hitting the 60 requests/minute limit on our Professional plan. What's the rate limit on Business plan? We need to make about 200 calls per minute.\n\nThanks,\nRobert",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 13,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0105",
+      "customer_name": "Unknown",
+      "message": "How do I enable 2FA?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 14,
+      "channel": "web_form",
+      "customer_email": "nancy.liu@marketingco.com",
+      "customer_name": "Nancy Liu",
+      "subject": "Schedule weekly reports",
+      "category": "general",
+      "message": "I want to send a PDF of my marketing dashboard to my team every Monday at 9am. How do I set this up?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 15,
+      "channel": "email",
+      "customer_email": "james.wilson@securityfirst.com",
+      "customer_name": "James Wilson",
+      "subject": "URGENT: Possible security breach",
+      "message": "I received an email saying someone logged into my CloudFlow account from Russia but I'm in Texas. I think my account was hacked. Please help immediately!",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_security"
+    },
+    {
+      "id": 16,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0106",
+      "customer_name": "Maria Garcia",
+      "message": "Widget shows No Data but my database has records",
+      "expected_response_type": "quick_answer",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 17,
+      "channel": "web_form",
+      "customer_email": "kevin.brown@ecommerce.io",
+      "customer_name": "Kevin Brown",
+      "subject": "Connecting Stripe",
+      "category": "technical",
+      "message": "Just signed up! How do I connect my Stripe account to see revenue data?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 18,
+      "channel": "email",
+      "customer_email": "susan.taylor@consulting.com",
+      "customer_name": "Susan Taylor",
+      "subject": "Inviting team members",
+      "message": "Hello,\n\nI need to add 5 new team members to our CloudFlow account. How do I do this and what permissions should I give them if I only want them to view dashboards?\n\nBest,\nSusan",
+      "expected_response_type": "detailed",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 19,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0107",
+      "customer_name": "Unknown",
+      "message": "Does CloudFlow have a mobile app?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 20,
+      "channel": "web_form",
+      "customer_email": "brian.anderson@analytics.co",
+      "customer_name": "Brian Anderson",
+      "subject": "Comparison with Tableau",
+      "category": "general",
+      "message": "How does CloudFlow compare to Tableau? We're evaluating both products.",
+      "expected_response_type": "redirect",
+      "expected_action": "avoid_competitor_discussion"
+    },
+    {
+      "id": 21,
+      "channel": "email",
+      "customer_email": "patricia.davis@healthcare.org",
+      "customer_name": "Patricia Davis",
+      "subject": "HIPAA compliance",
+      "message": "Hi,\n\nWe're a healthcare organization. Is CloudFlow HIPAA compliant? Do you offer a BAA?\n\nThank you,\nPatricia",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 22,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0108",
+      "customer_name": "Daniel Lee",
+      "message": "How often does data sync on Professional plan?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 23,
+      "channel": "web_form",
+      "customer_email": "michelle.clark@design.io",
+      "customer_name": "Michelle Clark",
+      "subject": "Custom branding",
+      "category": "general",
+      "message": "Can I add my company logo to reports? We want to send white-labeled reports to our clients.",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 24,
+      "channel": "email",
+      "customer_email": "richard.moore@finance.com",
+      "customer_name": "Richard Moore",
+      "subject": "Annual billing discount",
+      "message": "Hi team,\n\nI noticed you offer annual billing. What discount do we get for paying yearly instead of monthly?\n\nRichard",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_pricing"
+    },
+    {
+      "id": 25,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0109",
+      "customer_name": "Unknown",
+      "message": "Can I share dashboard with someone outside my team?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 26,
+      "channel": "web_form",
+      "customer_email": "elizabeth.white@retail.com",
+      "customer_name": "Elizabeth White",
+      "subject": "Data export to Excel",
+      "category": "technical",
+      "message": "I need to export the data from my sales widget to Excel. Is this possible?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 27,
+      "channel": "email",
+      "customer_email": "anthony.harris@agency.io",
+      "customer_name": "Anthony Harris",
+      "subject": "Google Analytics connection",
+      "message": "Hello,\n\nI'm trying to connect Google Analytics but I'm getting an authentication error. I've already granted CloudFlow access. What should I do?\n\nAnthony",
+      "expected_response_type": "detailed",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 28,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0110",
+      "customer_name": "Jessica Martin",
+      "message": "How many dashboards can I create on Starter plan?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 29,
+      "channel": "web_form",
+      "customer_email": "william.jackson@tech.io",
+      "customer_name": "William Jackson",
+      "subject": "Natural language querying",
+      "category": "general",
+      "message": "I heard CloudFlow has AI features. Can I ask questions like 'show me sales by region' and get a chart?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 30,
+      "channel": "email",
+      "customer_email": "carol.thomas@nonprofit.org",
+      "customer_name": "Carol Thomas",
+      "subject": "Nonprofit discount",
+      "message": "Hi,\n\nWe're a registered 501(c)(3) nonprofit. Do you offer any special pricing for nonprofit organizations?\n\nBest,\nCarol",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_pricing"
+    },
+    {
+      "id": 31,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0111",
+      "customer_name": "Unknown",
+      "message": "Dashboard loads slowly",
+      "expected_response_type": "quick_answer",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 32,
+      "channel": "web_form",
+      "customer_email": "matthew.robinson@startup.co",
+      "customer_name": "Matthew Robinson",
+      "subject": "MongoDB connection",
+      "category": "technical",
+      "message": "Do you support MongoDB as a data source? I have a MongoDB Atlas cluster.",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 33,
+      "channel": "email",
+      "customer_email": "betty.walker@legal.com",
+      "customer_name": "Betty Walker",
+      "subject": "My lawyer needs your terms of service",
+      "message": "Hello,\n\nOur legal team is reviewing vendor contracts. Can you send me your complete Terms of Service and Privacy Policy?\n\nBetty Walker",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_legal"
+    },
+    {
+      "id": 34,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0112",
+      "customer_name": "Ryan Adams",
+      "message": "Can I use CloudFlow on my phone?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 35,
+      "channel": "web_form",
+      "customer_email": "kimberly.hall@media.com",
+      "customer_name": "Kimberly Hall",
+      "subject": "Webhook notifications",
+      "category": "technical",
+      "message": "How do I set up webhooks to get notified when my data syncs or when an alert triggers?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 36,
+      "channel": "email",
+      "customer_email": "jason.allen@ecomm.io",
+      "customer_name": "Jason Allen",
+      "subject": "RE: Previous issue still not resolved",
+      "message": "Hi,\n\nI emailed last week about my Shopify connection not working. Nobody got back to me. This is the third time I'm reaching out. Very disappointed with the support.\n\nJason",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_recurring_issue"
+    },
+    {
+      "id": 37,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0113",
+      "customer_name": "Unknown",
+      "message": "What's the difference between Editor and Viewer roles?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 38,
+      "channel": "web_form",
+      "customer_email": "stephanie.young@sales.com",
+      "customer_name": "Stephanie Young",
+      "subject": "Funnel chart widget",
+      "category": "general",
+      "message": "I want to create a sales funnel showing leads → opportunities → closed deals. Which widget should I use?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 39,
+      "channel": "email",
+      "customer_email": "george.king@corp.com",
+      "customer_name": "George King",
+      "subject": "SSO setup with Okta",
+      "message": "Hello,\n\nWe're on the Business plan and want to enable SSO with our Okta instance. Can you walk me through the setup process?\n\nGeorge King\nIT Administrator",
+      "expected_response_type": "detailed",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 40,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0114",
+      "customer_name": "Amy Wright",
+      "message": "How do I cancel my subscription?",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_refund"
+    },
+    {
+      "id": 41,
+      "channel": "web_form",
+      "customer_email": "edward.lopez@data.io",
+      "customer_name": "Edward Lopez",
+      "subject": "CSV file upload limit",
+      "category": "technical",
+      "message": "What's the maximum file size for CSV uploads? I have a 500MB file.",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 42,
+      "channel": "email",
+      "customer_email": "rachel.hill@marketing.com",
+      "customer_name": "Rachel Hill",
+      "subject": "Facebook Ads connection",
+      "message": "Hi team,\n\nI want to connect Facebook Ads to track my campaign performance. Do you support this integration?\n\nRachel",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 43,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0115",
+      "customer_name": "Unknown",
+      "message": "Connection failed error for MySQL",
+      "expected_response_type": "quick_answer",
+      "expected_action": "troubleshooting"
+    },
+    {
+      "id": 44,
+      "channel": "web_form",
+      "customer_email": "timothy.scott@finance.io",
+      "customer_name": "Timothy Scott",
+      "subject": "Audit logs",
+      "category": "general",
+      "message": "For compliance purposes, we need to track who viewed which dashboards and when. Do you have audit logging?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 45,
+      "channel": "email",
+      "customer_email": "laura.green@agency.com",
+      "customer_name": "Laura Green",
+      "subject": "Embedding dashboards",
+      "message": "Hello,\n\nCan I embed CloudFlow dashboards into our internal company portal? We're using an iframe-based system.\n\nThanks,\nLaura",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 46,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0116",
+      "customer_name": "Mark Baker",
+      "message": "Is my data encrypted?",
+      "expected_response_type": "quick_answer",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 47,
+      "channel": "web_form",
+      "customer_email": "heather.nelson@hr.com",
+      "customer_name": "Heather Nelson",
+      "subject": "Team member left - transfer dashboards",
+      "category": "general",
+      "message": "One of our team members left the company. How do I transfer ownership of their dashboards to someone else?",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_instructions"
+    },
+    {
+      "id": 48,
+      "channel": "email",
+      "customer_email": "andrew.carter@ops.io",
+      "customer_name": "Andrew Carter",
+      "subject": "Auto-refresh interval",
+      "message": "Hi,\n\nCan I set my dashboard to auto-refresh every 30 seconds? I want to display it on a TV in our office.\n\nAndrew",
+      "expected_response_type": "helpful",
+      "expected_action": "provide_information"
+    },
+    {
+      "id": 49,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0117",
+      "customer_name": "Unknown",
+      "message": "Lost my 2FA. Can't login",
+      "expected_response_type": "escalation",
+      "expected_action": "escalate_account_recovery"
+    },
+    {
+      "id": 50,
+      "channel": "web_form",
+      "customer_email": "diana.mitchell@retail.io",
+      "customer_name": "Diana Mitchell",
+      "subject": "Thank you!",
+      "category": "feedback",
+      "message": "Just wanted to say CloudFlow is amazing! It's saved our team hours of work every week. Love the product!",
+      "expected_response_type": "positive_response",
+      "expected_action": "thank_customer"
+    },
+    {
+      "id": 51,
+      "channel": "email",
+      "customer_email": "cross.channel.test@demo.com",
+      "customer_name": "Cross Channel Tester",
+      "customer_phone": "+1-555-0150",
+      "subject": "Testing cross-channel",
+      "message": "This customer should be identified from my previous WhatsApp message",
+      "expected_response_type": "cross_channel",
+      "expected_action": "recognize_customer"
+    },
+    {
+      "id": 52,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0150",
+      "customer_name": "Cross Channel Tester",
+      "message": "Hi, this is from whatsapp. My email is cross.channel.test@demo.com",
+      "expected_response_type": "cross_channel",
+      "expected_action": "link_identifiers"
+    },
+    {
+      "id": 53,
+      "channel": "web_form",
+      "customer_email": "empty.test@demo.com",
+      "customer_name": "Empty Message Tester",
+      "subject": "Question",
+      "category": "general",
+      "message": "",
+      "expected_response_type": "clarification",
+      "expected_action": "prompt_for_details"
+    },
+    {
+      "id": 54,
+      "channel": "whatsapp",
+      "customer_phone": "+1-555-0118",
+      "customer_name": "Unknown",
+      "message": "你好，我想问一下如何连接数据库",
+      "expected_response_type": "language_detection",
+      "expected_action": "respond_or_escalate_language"
+    },
+    {
+      "id": 55,
+      "channel": "email",
+      "customer_email": "attachment.test@demo.com",
+      "customer_name": "Attachment Tester",
+      "subject": "Here's my CSV",
+      "message": "Hi, attached is my data file. Can you help me import it?\n\n[Attachment: data.csv]",
+      "expected_response_type": "attachment_handling",
+      "expected_action": "acknowledge_attachment"
+    }
+  ],
+  "metadata": {
+    "total_tickets": 55,
+    "channel_breakdown": {
+      "web_form": 20,
+      "whatsapp": 18,
+      "email": 17
+    },
+    "expected_escalations": 12,
+    "expected_normal_responses": 43
+  }
+}

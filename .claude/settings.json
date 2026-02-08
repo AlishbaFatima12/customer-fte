@@ -1,0 +1,86 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": {
+        "tools": ["send_response", "escalate_to_human"]
+      },
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".claude/hooks/pre-tool-validate.sh",
+          "description": "Validate channel and ticket before sending responses or escalating"
+        }
+      ]
+    }
+  ],
+
+  "PostToolUse": [
+    {
+      "matcher": {
+        "tools": [".*"]
+      },
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".claude/hooks/post-tool-log.sh",
+          "description": "Log all tool calls for audit trail"
+        }
+      ]
+    }
+  ],
+
+  "UserPromptSubmit": [
+    {
+      "matcher": {},
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".claude/hooks/user-prompt-context.sh",
+          "description": "Inject customer context on incoming messages"
+        }
+      ]
+    }
+  ],
+
+  "SessionStart": [
+    {
+      "matcher": {},
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".claude/hooks/session-start.sh",
+          "description": "Initialize environment and display status"
+        }
+      ]
+    }
+  ],
+
+  "SessionEnd": [
+    {
+      "matcher": {},
+      "hooks": [
+        {
+          "type": "command",
+          "command": ".claude/hooks/session-end.sh",
+          "description": "Save session metrics and cleanup"
+        }
+      ]
+    }
+  ],
+
+  "skills": {
+    "enabled": true,
+    "directories": [".claude/skills"]
+  },
+
+  "agents": {
+    "enabled": true,
+    "directories": [".claude/agents"]
+  },
+
+  "preferences": {
+    "auto_context_injection": true,
+    "log_tool_calls": true,
+    "audit_mode": true
+  }
+}

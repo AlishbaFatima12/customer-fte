@@ -1,0 +1,371 @@
+openapi: "3.1.0"
+info:
+  title: Customer Success Digital FTE API
+  version: "1.0.0"
+  description: |
+    REST API for the Customer Success Digital FTE system.
+    Handles web form submissions, webhook receivers for Gmail and Twilio,
+    ticket management, health checks, and daily reports.
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+  - url: https://fte.example.com
+    description: Production (via Ingress)
+
+paths:
+  # ==================== Support Form ====================
+  /api/support/submit:
+    post:
+      summary: Submit a support request via web form
+      operationId: submitSupportForm
+      tags: [Support]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportFormSubmission"
+      responses:
+        "201":
+          description: Ticket created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketCreatedResponse"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+
+  /api/support/ticket/{ticket_id}:
+    get:
+      summary: Get ticket status and conversation history
+      operationId: getTicketStatus
+      tags: [Support]
+      parameters:
+        - name: ticket_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Ticket details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "404":
+          description: Ticket not found
+
+  # ==================== Webhooks ====================
+  /webhooks/gmail:
+    post:
+      summary: Gmail Pub/Sub push notification handler
+      operationId: gmailWebhook
+      tags: [Webhooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GmailPushNotification"
+      responses:
+        "200":
+          description: Notification acknowledged
+        "403":
+          description: Invalid OAuth token
+
+  /webhooks/whatsapp:
+    post:
+      summary: Twilio WhatsApp webhook handler
+      operationId: whatsappWebhook
+      tags: [Webhooks]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/TwilioWhatsAppMessage"
+      responses:
+        "200":
+          description: Message acknowledged
+        "403":
+          description: Invalid Twilio signature
+
+  # ==================== Reports ====================
+  /api/reports/daily:
+    get:
+      summary: Get daily report for a specific date
+      operationId: getDailyReport
+      tags: [Reports]
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Report date (defaults to today)
+      responses:
+        "200":
+          description: Daily report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyReport"
+        "404":
+          description: No report for this date
+
+  /api/reports/daily/generate:
+    post:
+      summary: Manually trigger daily report generation
+      operationId: generateDailyReport
+      tags: [Reports]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+      responses:
+        "201":
+          description: Report generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyReport"
+
+  # ==================== Health ====================
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      tags: [Health]
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /health/ready:
+    get:
+      summary: Readiness probe (checks DB, Kafka, OpenAI)
+      operationId: readinessCheck
+      tags: [Health]
+      responses:
+        "200":
+          description: All dependencies ready
+        "503":
+          description: One or more dependencies unavailable
+
+components:
+  schemas:
+    # ==================== Request Models ====================
+    SupportFormSubmission:
+      type: object
+      required: [name, email, subject, category, message]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 500
+        category:
+          type: string
+          enum: [general, technical, billing, feedback, bug_report]
+        priority:
+          type: string
+          enum: [low, medium, high]
+          default: medium
+        message:
+          type: string
+          minLength: 10
+          maxLength: 5000
+
+    GmailPushNotification:
+      type: object
+      properties:
+        message:
+          type: object
+          properties:
+            data:
+              type: string
+              description: Base64-encoded notification data
+            messageId:
+              type: string
+        subscription:
+          type: string
+
+    TwilioWhatsAppMessage:
+      type: object
+      properties:
+        MessageSid:
+          type: string
+        From:
+          type: string
+          description: "Format: whatsapp:+1234567890"
+        Body:
+          type: string
+        NumMedia:
+          type: string
+
+    # ==================== Response Models ====================
+    TicketCreatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        ticket_id:
+          type: string
+          format: uuid
+        message:
+          type: string
+          example: "Your support request has been received. Ticket ID: abc-123"
+
+    TicketDetail:
+      type: object
+      properties:
+        ticket_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [open, in_progress, pending, resolved, escalated, closed]
+        subject:
+          type: string
+        category:
+          type: string
+        priority:
+          type: string
+        source_channel:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageSummary"
+
+    MessageSummary:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [customer, agent, system]
+        content:
+          type: string
+        channel:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    DailyReport:
+      type: object
+      properties:
+        report_date:
+          type: string
+          format: date
+        total_conversations:
+          type: integer
+        total_messages:
+          type: integer
+        avg_sentiment_score:
+          type: number
+          format: float
+        escalation_count:
+          type: integer
+        escalation_rate:
+          type: number
+          format: float
+        resolution_rate:
+          type: number
+          format: float
+        avg_response_time_ms:
+          type: integer
+        channel_breakdown:
+          type: object
+          properties:
+            email:
+              $ref: "#/components/schemas/ChannelMetrics"
+            whatsapp:
+              $ref: "#/components/schemas/ChannelMetrics"
+            web_form:
+              $ref: "#/components/schemas/ChannelMetrics"
+        top_topics:
+          type: array
+          items:
+            type: string
+        sentiment_trend:
+          type: string
+          enum: [improving, stable, declining]
+
+    ChannelMetrics:
+      type: object
+      properties:
+        count:
+          type: integer
+        avg_sentiment:
+          type: number
+          format: float
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        uptime_seconds:
+          type: integer
+        dependencies:
+          type: object
+          properties:
+            database:
+              type: string
+              enum: [up, down]
+            kafka:
+              type: string
+              enum: [up, down]
+            openai:
+              type: string
+              enum: [up, down]
+
+    ValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  type: string
+              msg:
+                type: string
+              type:
+                type: string

@@ -208,3 +208,10 @@ Wait for consent; never auto-create ADRs. Group related decisions (stacks, authe
 
 ## Code Standards
 See `.specify/memory/constitution.md` for code quality, testing, performance, security, and architecture principles.
+
+## Active Technologies
+- Python 3.11 (backend), TypeScript/React (web form) + OpenAI Agents SDK (`openai-agents`), FastAPI, asyncpg, aiokafka, pydantic, pgvector, google-api-python-client, twilio, alembic (001-customer-success-fte)
+- PostgreSQL 16 with pgvector extension (11 tables, IVFFlat vector indexes) (001-customer-success-fte)
+
+## Recent Changes
+- 001-customer-success-fte: Added Python 3.11 (backend), TypeScript/React (web form) + OpenAI Agents SDK (`openai-agents`), FastAPI, asyncpg, aiokafka, pydantic, pgvector, google-api-python-client, twilio, alembic
