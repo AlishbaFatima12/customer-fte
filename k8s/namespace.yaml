@@ -1,0 +1,8 @@
+# T087: Kubernetes namespace for Customer Success FTE
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: customer-success
+  labels:
+    app: customer-success-fte
+    environment: production

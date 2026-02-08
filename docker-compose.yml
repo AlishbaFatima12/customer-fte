@@ -1,0 +1,222 @@
+version: '3.8'
+
+services:
+  # =============================================================================
+  # PostgreSQL with pgvector extension
+  # =============================================================================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: customer-fte-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: customer_fte
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Zookeeper (required for Kafka)
+  # =============================================================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: customer-fte-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_logs:/var/lib/zookeeper/log
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Kafka Broker
+  # =============================================================================
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: customer-fte-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Kafka Topic Initialization
+  # =============================================================================
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: customer-fte-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command: |
+      "
+      echo 'Creating Kafka topics...'
+
+      # Wait for Kafka to be ready
+      kafka-topics --bootstrap-server kafka:29092 --list
+
+      # Create all 9 topics (8 required + DLQ)
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.tickets.incoming --partitions 6 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.channels.email.inbound --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.channels.whatsapp.inbound --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.channels.webform.inbound --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.channels.email.outbound --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.channels.whatsapp.outbound --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.escalations --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.metrics --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic fte.dlq --partitions 1 --replication-factor 1
+
+      echo 'Topics created successfully!'
+      kafka-topics --bootstrap-server kafka:29092 --list
+      "
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # FastAPI Application
+  # =============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: customer-fte-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/customer_fte
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APP_ENV: development
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Message Processor Worker
+  # =============================================================================
+  worker-processor:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: customer-fte-worker-processor
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/customer_fte
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      WORKER_TYPE: message_processor
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src:ro
+    deploy:
+      replicas: 1
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Metrics Collector Worker
+  # =============================================================================
+  worker-metrics:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: customer-fte-worker-metrics
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/customer_fte
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      WORKER_TYPE: metrics_collector
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src:ro
+    networks:
+      - customer-fte-network
+
+  # =============================================================================
+  # Report Generator Worker
+  # =============================================================================
+  worker-reports:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: customer-fte-worker-reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/customer_fte
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      WORKER_TYPE: report_generator
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src:ro
+    networks:
+      - customer-fte-network
+
+volumes:
+  postgres_data:
+  zookeeper_data:
+  zookeeper_logs:
+  kafka_data:
+
+networks:
+  customer-fte-network:
+    driver: bridge

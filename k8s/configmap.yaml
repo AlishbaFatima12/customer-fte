@@ -1,0 +1,29 @@
+# T088: Kubernetes ConfigMap for non-sensitive configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: customer-success-config
+  namespace: customer-success
+data:
+  # Application settings
+  APP_ENV: "production"
+  LOG_LEVEL: "INFO"
+
+  # Database
+  DATABASE_HOST: "postgres-service"
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: "customer_success"
+  DATABASE_POOL_SIZE: "10"
+
+  # Kafka
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-service:9092"
+
+  # OpenAI
+  OPENAI_MODEL: "gpt-4o-mini"
+  OPENAI_EMBEDDING_MODEL: "text-embedding-ada-002"
+
+  # Report settings
+  DAILY_REPORT_HOUR: "0"
+
+  # Channel settings
+  WHATSAPP_VERIFY_TOKEN: "cloudflow_verify_2024"
