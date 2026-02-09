@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudFlow Analytics | Support Ecosystem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #030712;
+            --electric-blue: #2563EB;
+            --cyber-green: #10B981;
+            --neon-amber: #F59E0B;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Mesh Gradient Background */
+        .mesh-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 0% 0%, rgba(37, 99, 235, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(3, 7, 18, 1) 0%, transparent 100%);
+        }
+
+        /* Glassmorphism Classes */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(37, 99, 235, 0.4);
+            transform: translateY(-4px) translateZ(10px) rotateX(2deg);
+            box-shadow: 0 15px 45px rgba(37, 99, 235, 0.1);
+        }
+
+        /* 3D Sphere Animation */
+        .sphere-trigger {
+            width: 60px; height: 60px;
+            background: radial-gradient(circle at 30% 30%, #3b82f6, #000);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(37, 99, 235, 0.4), inset -5px -5px 15px rgba(0,0,0,0.8);
+            animation: rotateSphere 8s linear infinite;
+            cursor: pointer;
+            position: relative;
+        }
+
+        @keyframes rotateSphere {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Breathing Glow */
+        .glow-pulse {
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.4)); opacity: 0.8; }
+            50% { filter: drop-shadow(0 0 15px rgba(37, 99, 235, 0.8)); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--electric-blue); }
+
+        /* Bento Grid Specifics */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        /* Form Interaction */
+        .floating-input:focus ~ label, 
+        .floating-input:not(:placeholder-shown) ~ label {
+            transform: translateY(-24px) scale(0.85);
+            color: var(--electric-blue);
+        }
+
+        .valid-glow:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+            border-color: var(--cyber-green);
+        }
+
+        /* AI Thinking Dots */
+        .dot-wave span {
+            display: inline-block;
+            width: 6px; height: 6px;
+            background: var(--electric-blue);
+            border-radius: 50%;
+            animation: wave 1.2s infinite ease-in-out;
+        }
+        .dot-wave span:nth-child(2) { animation-delay: 0.2s; }
+        .dot-wave span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="mesh-bg"></div>
+
+    <!-- Navigation Header -->
+    <nav class="fixed top-0 left-0 w-full z-50 px-8 py-4 flex justify-between items-center backdrop-blur-md border-b border-white/5">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i data-lucide="zap" class="w-5 h-5 text-white fill-current"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight">CloudFlow <span class="text-blue-500">Analytics</span></span>
+        </div>
+        <div class="hidden md:flex gap-8 text-sm font-medium text-gray-400">
+            <a href="#" class="hover:text-white transition-colors">Portal</a>
+            <a href="#" class="hover:text-white transition-colors">Tickets</a>
+            <a href="#" class="hover:text-white transition-colors">Admin</a>
+        </div>
+        <div class="flex items-center gap-4 text-xs mono">
+            <span class="px-2 py-1 bg-white/5 rounded border border-white/10">ID: SAF-9902</span>
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-emerald-400 border border-white/20"></div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto pt-24 space-y-12">
+        
+        <!-- Section 1: Hero & Public Portal -->
+        <section class="relative min-h-[60vh] flex flex-col items-center justify-center text-center">
+            <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-blue-600/10 blur-[120px] rounded-full"></div>
+            
+            <h1 class="text-5xl md:text-7xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-500">
+                Elevate Your Experience.
+            </h1>
+            <p class="text-gray-400 max-w-xl mb-12 text-lg">
+                High-fidelity support for high-growth teams. Designed by Syeda Alishba Fatima for CloudFlow ecosystem.
+            </p>
+
+            <div class="w-full max-w-2xl glass-card rounded-3xl p-8 text-left">
+                <div class="flex items-center gap-3 mb-8">
+                    <i data-lucide="life-buoy" class="text-blue-500"></i>
+                    <h3 class="text-xl font-semibold text-white">Open Support Ticket</h3>
+                </div>
+                
+                <form class="space-y-6">
+                    <div class="relative group">
+                        <input type="text" placeholder=" " class="floating-input w-full bg-black/40 border border-white/10 rounded-xl px-4 py-4 valid-glow transition-all">
+                        <label class="absolute left-4 top-4 text-gray-500 transition-all pointer-events-none origin-left">Subject / Issue Title</label>
+                    </div>
+                    
+                    <div class="relative group">
+                        <textarea rows="4" placeholder=" " class="floating-input w-full bg-black/40 border border-white/10 rounded-xl px-4 py-4 valid-glow transition-all"></textarea>
+                        <label class="absolute left-4 top-4 text-gray-500 transition-all pointer-events-none origin-left">Describe the anomaly...</label>
+                        <div class="absolute bottom-4 right-4 text-[10px] mono text-gray-500">0 / 500</div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-xl shadow-blue-600/20 transition-all transform active:scale-95 flex items-center justify-center gap-2 group">
+                        <span>Initialize Protocol</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Section 2: Command Center Admin (Bento Grid) -->
+        <section class="space-y-6">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight">Admin Command Center</h2>
+                    <p class="text-gray-500 text-sm">Real-time ecosystem diagnostics</p>
+                </div>
+                <div class="flex gap-2">
+                    <div class="glass-card px-4 py-2 rounded-lg flex items-center gap-2 text-xs mono">
+                        <i data-lucide="search" class="w-3 h-3"></i>
+                        <span class="opacity-50">Press</span>
+                        <kbd class="bg-white/10 px-1 rounded">⌘K</kbd>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bento-grid">
+                <!-- Stats Card -->
+                <div class="col-span-12 md:col-span-4 glass-card p-6 rounded-3xl relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-30 transition-opacity">
+                        <i data-lucide="activity" class="w-24 h-24"></i>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-1 uppercase tracking-widest mono">Total Tickets</p>
+                    <h3 class="text-4xl font-bold mb-4">1,284</h3>
+                    <div class="flex items-center gap-2 text-emerald-400 text-sm">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        <span>+12.5% vs last month</span>
+                    </div>
+                </div>
+
+                <!-- 3D Sentiment Gauge -->
+                <div class="col-span-12 md:col-span-4 glass-card p-6 rounded-3xl flex flex-col items-center justify-center">
+                    <p class="text-gray-400 text-sm mb-6 uppercase tracking-widest mono">Sentiment Score</p>
+                    <div class="relative w-32 h-16">
+                        <svg class="w-full h-full">
+                            <path d="M 10 60 A 50 50 0 0 1 118 60" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M 10 60 A 50 50 0 0 1 118 60" fill="none" stroke="url(#blue-grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="170" stroke-dashoffset="40"/>
+                            <defs>
+                                <linearGradient id="blue-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#2563EB" />
+                                    <stop offset="100%" style="stop-color:#10B981" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 text-2xl font-bold">92%</div>
+                    </div>
+                    <p class="mt-4 text-[10px] text-gray-500">EXCELLENT RANGE</p>
+                </div>
+
+                <!-- Status Live Badge List -->
+                <div class="col-span-12 md:col-span-4 glass-card p-6 rounded-3xl space-y-4">
+                    <p class="text-gray-400 text-sm uppercase tracking-widest mono">Live Status</p>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center p-2 rounded-xl bg-white/5 border border-white/5">
+                            <span class="text-sm">API Gateway</span>
+                            <span class="flex items-center gap-2 text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-full border border-emerald-400/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 glow-pulse"></span> OPERATIONAL
+                            </span>
+                        </div>
+                        <div class="flex justify-between items-center p-2 rounded-xl bg-white/5 border border-white/5">
+                            <span class="text-sm">Support Queue</span>
+                            <span class="flex items-center gap-2 text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-1 rounded-full border border-amber-400/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 glow-pulse"></span> BUSY
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Data Table -->
+                <div class="col-span-12 glass-card rounded-3xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-white/5 text-[10px] uppercase tracking-widest text-gray-400 mono">
+                            <tr>
+                                <th class="p-6">Client</th>
+                                <th class="p-6">Subject</th>
+                                <th class="p-6">Priority</th>
+                                <th class="p-6 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            <tr class="hover:bg-blue-600/5 transition-colors group">
+                                <td class="p-6 flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center">N</div>
+                                    <div class="text-sm font-medium">Nexus Dynamics</div>
+                                </td>
+                                <td class="p-6 text-sm text-gray-300">Database latency issues in region eu-west-1</td>
+                                <td class="p-6">
+                                    <span class="text-[10px] font-bold text-blue-400 bg-blue-400/10 px-3 py-1 rounded-full border border-blue-400/30 shadow-[0_0_10px_rgba(37,99,235,0.2)]">HIGH</span>
+                                </td>
+                                <td class="p-6 text-right">
+                                    <button class="text-blue-500 hover:text-white transition-colors text-xs font-bold uppercase tracking-tighter">Enter Room</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-blue-600/5 transition-colors group">
+                                <td class="p-6 flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded bg-white/10 flex items-center justify-center">O</div>
+                                    <div class="text-sm font-medium">OmniCloud Inc</div>
+                                </td>
+                                <td class="p-6 text-sm text-gray-300">Custom integration webhooks failing</td>
+                                <td class="p-6">
+                                    <span class="text-[10px] font-bold text-red-400 bg-red-400/10 px-3 py-1 rounded-full border border-red-400/30 shadow-[0_0_10px_rgba(239,68,68,0.2)]">CRITICAL</span>
+                                </td>
+                                <td class="p-6 text-right">
+                                    <button class="text-blue-500 hover:text-white transition-colors text-xs font-bold uppercase tracking-tighter">Enter Room</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Ticket View & Timeline -->
+        <section class="grid grid-cols-12 gap-8">
+            <div class="col-span-12 md:col-span-8 glass-card rounded-3xl flex flex-col h-[600px]">
+                <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold">Ticket #FLOW-7741</h4>
+                        <p class="text-xs text-gray-500 mono">Assigned to: AI-Assistant (Echo)</p>
+                    </div>
+                    <div class="flex -space-x-2">
+                        <div class="w-8 h-8 rounded-full bg-blue-500 border-2 border-[#030712]"></div>
+                        <div class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-[#030712]"></div>
+                    </div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                    <!-- Chat Bubble User -->
+                    <div class="flex justify-end">
+                        <div class="max-w-[70%] bg-blue-600 text-white p-4 rounded-2xl rounded-tr-none shadow-lg">
+                            <p class="text-sm">We've been seeing sporadic data drops in the real-time pipeline. Any idea why?</p>
+                            <span class="text-[10px] opacity-60 mt-2 block mono">14:02 PM</span>
+                        </div>
+                    </div>
+
+                    <!-- Chat Bubble AI -->
+                    <div class="flex justify-start">
+                        <div class="max-w-[70%] glass-card p-4 rounded-2xl rounded-tl-none border-blue-500/20">
+                            <p class="text-sm text-gray-300">Scanning cluster logs... I found a shard imbalance in your primary instance. Initializing rebalancing protocol now.</p>
+                            <div class="mt-3 p-3 bg-black/40 rounded-xl border border-white/5 mono text-[11px] text-emerald-400">
+                                > RUN cluster_rebalance --node-id=091
+                            </div>
+                            <span class="text-[10px] text-gray-500 mt-2 block mono">14:03 PM • CloudFlow AI</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-white/5 m-4 rounded-2xl border border-white/10 flex items-center gap-4">
+                    <input type="text" placeholder="Type a message..." class="bg-transparent flex-1 outline-none text-sm p-2">
+                    <button class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center hover:bg-blue-500 transition-all">
+                        <i data-lucide="send" class="w-4 h-4 text-white"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vertical Stepper -->
+            <div class="col-span-12 md:col-span-4 glass-card p-8 rounded-3xl">
+                <h5 class="font-bold mb-8 uppercase tracking-widest text-xs text-gray-500">Protocol Lifecycle</h5>
+                <div class="space-y-12 relative">
+                    <div class="absolute left-[15px] top-2 bottom-2 w-px bg-white/10"></div>
+                    
+                    <div class="relative flex items-center gap-6 group">
+                        <div class="w-8 h-8 rounded-full bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.5)] z-10 flex items-center justify-center">
+                            <i data-lucide="check" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold">Ticket Created</p>
+                            <p class="text-xs text-gray-500 mono">Oct 12, 14:00</p>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-center gap-6 group">
+                        <div class="w-8 h-8 rounded-full bg-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.5)] z-10 flex items-center justify-center glow-pulse">
+                            <i data-lucide="cpu" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold">AI Diagnostics</p>
+                            <p class="text-xs text-gray-500 mono">Processing Cluster Logs</p>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-center gap-6 group opacity-30">
+                        <div class="w-8 h-8 rounded-full bg-white/10 z-10 flex items-center justify-center">
+                            <i data-lucide="user-check" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold">Expert Verification</p>
+                            <p class="text-xs text-gray-500 mono">Awaiting Human Review</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating AI Widget Trigger -->
+    <div class="fixed bottom-8 right-8 z-[100] group">
+        <div id="ai-sphere" class="sphere-trigger"></div>
+        <!-- Tooltip -->
+        <div class="absolute bottom-full right-0 mb-4 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            <div class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shadow-2xl">
+                Chat with CloudFlow AI
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Overlay (Hidden by default) -->
+    <div id="ai-panel" class="fixed bottom-28 right-8 w-80 h-[450px] glass-card rounded-3xl hidden z-[101] flex flex-col animate-in slide-in-from-bottom-5 duration-300">
+        <div class="p-6 border-b border-white/10 flex justify-between items-center bg-blue-600/10 rounded-t-3xl">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-emerald-400 glow-pulse"></div>
+                <span class="text-sm font-bold">Assistant Core</span>
+            </div>
+            <button id="close-ai" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex-1 p-6 flex flex-col justify-end">
+            <div class="space-y-4">
+                <div class="glass-card p-3 rounded-2xl text-xs text-gray-300">
+                    Hello! I'm scanning your recent events. Is there something specific you'd like to investigate?
+                </div>
+                <div class="flex items-center gap-2 dot-wave px-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                    <span class="text-[10px] text-gray-500 mono ml-2">THINKING</span>
+                </div>
+            </div>
+        </div>
+        <div class="p-4 border-t border-white/5">
+            <input type="text" placeholder="Ask anything..." class="w-full bg-white/5 rounded-xl px-4 py-2 text-xs border border-white/10 focus:border-blue-500 outline-none">
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // AI Widget Interaction
+        const sphere = document.getElementById('ai-sphere');
+        const panel = document.getElementById('ai-panel');
+        const closeAi = document.getElementById('close-ai');
+
+        sphere.addEventListener('click', () => {
+            panel.classList.toggle('hidden');
+        });
+
+        closeAi.addEventListener('click', () => {
+            panel.classList.add('hidden');
+        });
+
+        // Simple 3D Card Effect
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                let rect = card.getBoundingClientRect();
+                let x = e.clientX - rect.left;
+                let y = e.clientY - rect.top;
+                
+                let centerX = rect.width / 2;
+                let centerY = rect.height / 2;
+                
+                let rotateX = (y - centerY) / 10;
+                let rotateY = (centerX - x) / 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px) translateZ(10px)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) translateZ(0)`;
+            });
+        });
+
+        // Skeleton Loading Simulation
+        window.addEventListener('load', () => {
+            // Add any reveal animations here
+            console.log("CloudFlow Analytics UI Loaded | Designer: Syeda Alishba Fatima");
+        });
+    </script>
+</body>
+</html>
+
+
