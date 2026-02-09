@@ -53,13 +53,12 @@ class Settings(BaseSettings):
     agent_temperature: float = Field(default=0.7)
 
     # ==========================================================================
-    # Gmail API (OAuth 2.0)
+    # Gmail (SMTP with App Password)
     # ==========================================================================
-    gmail_client_id: str = Field(default="")
-    gmail_client_secret: str = Field(default="")
-    gmail_redirect_uri: str = Field(default="http://localhost:8000/oauth/callback")
-    gmail_refresh_token: str = Field(default="")
-    gmail_pubsub_topic: str = Field(default="")
+    gmail_email: str = Field(default="")
+    gmail_app_password: str = Field(default="")
+    gmail_smtp_host: str = Field(default="smtp.gmail.com")
+    gmail_smtp_port: int = Field(default=587)
     gmail_support_email: str = Field(default="support@cloudflow.example.com")
     support_email: str = Field(default="support@cloudflow.io")
     webhook_base_url: str = Field(default="http://localhost:8000")

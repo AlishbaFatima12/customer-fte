@@ -35,36 +35,10 @@ class GmailHandler(BaseChannelHandler):
         self._credentials = None
 
     async def _get_service(self):
-        """Get authenticated Gmail API service."""
-        if self._service is not None:
-            return self._service
-
-        try:
-            from google.oauth2.credentials import Credentials
-            from googleapiclient.discovery import build
-
-            # In production, credentials would be loaded from secure storage
-            # For now, we'll use the configured credentials
-            if not settings.gmail_client_id or not settings.gmail_client_secret:
-                logger.warning("Gmail credentials not configured")
-                return None
-
-            # This is a simplified version - production would use proper OAuth flow
-            # with refresh tokens stored securely
-            self._credentials = Credentials(
-                token=settings.gmail_refresh_token,
-                refresh_token=settings.gmail_refresh_token,
-                token_uri="https://oauth2.googleapis.com/token",
-                client_id=settings.gmail_client_id,
-                client_secret=settings.gmail_client_secret,
-            )
-
-            self._service = build("gmail", "v1", credentials=self._credentials)
-            return self._service
-
-        except Exception as e:
-            logger.error(f"Failed to initialize Gmail service: {e}")
-            return None
+        """Get authenticated Gmail API service (not used - using SMTP instead)."""
+        # We're using SMTP with App Password instead of Gmail API OAuth
+        # Return None to trigger SMTP fallback
+        return None
 
     async def parse_message(self, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -259,21 +233,29 @@ class GmailHandler(BaseChannelHandler):
         subject: str,
         body: str,
     ) -> bool:
-        """Fallback SMTP sending when Gmail API unavailable."""
+        """Send email via SMTP with Gmail App Password."""
         import smtplib
         from email.message import EmailMessage
 
         try:
+            if not settings.gmail_email or not settings.gmail_app_password:
+                logger.error("Gmail SMTP credentials not configured")
+                return False
+
             msg = EmailMessage()
             msg["Subject"] = subject
-            msg["From"] = settings.support_email or "support@cloudflow.io"
+            msg["From"] = settings.gmail_email
             msg["To"] = to_email
             msg.set_content(body)
 
-            # In production, configure SMTP properly
-            # This is a placeholder for development
-            logger.warning("SMTP fallback not configured for production")
-            return False
+            # Connect and send via Gmail SMTP
+            with smtplib.SMTP(settings.gmail_smtp_host, settings.gmail_smtp_port) as server:
+                server.starttls()
+                server.login(settings.gmail_email, settings.gmail_app_password)
+                server.send_message(msg)
+
+            logger.info(f"Email sent via SMTP to {to_email}")
+            return True
 
         except Exception as e:
             logger.error(f"SMTP send failed: {e}")
