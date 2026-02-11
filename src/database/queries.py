@@ -350,6 +350,9 @@ async def search_knowledge_base(
     category: Optional[str] = None,
 ) -> List[Record]:
     """Search knowledge base using vector similarity."""
+    # Convert embedding list to PostgreSQL vector string format
+    embedding_str = "[" + ",".join(str(x) for x in query_embedding) + "]"
+
     if category:
         return await DatabasePool.fetch(
             """
@@ -359,7 +362,7 @@ async def search_knowledge_base(
             ORDER BY embedding <=> $1::vector
             LIMIT $3
             """,
-            query_embedding,
+            embedding_str,
             category,
             limit,
         )
@@ -372,7 +375,7 @@ async def search_knowledge_base(
             ORDER BY embedding <=> $1::vector
             LIMIT $2
             """,
-            query_embedding,
+            embedding_str,
             limit,
         )
 
@@ -394,10 +397,15 @@ async def insert_knowledge_entry(
     embedding: Optional[List[float]] = None,
 ) -> Record:
     """Insert a new knowledge base entry."""
+    # Convert embedding list to PostgreSQL vector string format
+    embedding_str = None
+    if embedding:
+        embedding_str = "[" + ",".join(str(x) for x in embedding) + "]"
+
     return await DatabasePool.fetchrow(
         """
         INSERT INTO knowledge_base (title, content, category, subcategory, tags, embedding)
-        VALUES ($1, $2, $3, $4, $5, $6)
+        VALUES ($1, $2, $3, $4, $5, $6::vector)
         RETURNING *
         """,
         title,
@@ -405,7 +413,7 @@ async def insert_knowledge_entry(
         category,
         subcategory,
         tags or [],
-        embedding,
+        embedding_str,
     )
 
 
@@ -418,6 +426,9 @@ async def search_learnings(
     limit: int = 3,
 ) -> List[Record]:
     """Search learned patterns using vector similarity."""
+    # Convert embedding list to PostgreSQL vector string format
+    embedding_str = "[" + ",".join(str(x) for x in query_embedding) + "]"
+
     return await DatabasePool.fetch(
         """
         SELECT *, 1 - (embedding <=> $1::vector) as similarity
@@ -425,7 +436,7 @@ async def search_learnings(
         ORDER BY embedding <=> $1::vector
         LIMIT $2
         """,
-        query_embedding,
+        embedding_str,
         limit,
     )
 
@@ -440,19 +451,22 @@ async def insert_learning(
     satisfaction_score: Optional[int] = None,
 ) -> Record:
     """Store a successful resolution for learning."""
+    # Convert embedding list to PostgreSQL vector string format
+    embedding_str = "[" + ",".join(str(x) for x in embedding) + "]"
+
     return await DatabasePool.fetchrow(
         """
         INSERT INTO resolved_ticket_learnings (
             ticket_id, original_query, successful_response, embedding,
             category, channel, satisfaction_score
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        VALUES ($1, $2, $3, $4::vector, $5, $6, $7)
         RETURNING *
         """,
         ticket_id,
         original_query,
         successful_response,
-        embedding,
+        embedding_str,
         category,
         channel,
         satisfaction_score,
@@ -758,7 +772,31 @@ async def get_channel_breakdown_today() -> Dict[str, int]:
     return {
         r["source_channel"]: round((r["count"] / total) * 100)
         for r in rows
-    } if rows else {"web": 58, "whatsapp": 24, "email": 18}
+    } if rows else {"web_form": 60, "whatsapp": 25, "email": 15}
+
+
+async def count_all_tickets() -> int:
+    """Count ALL tickets (all time)."""
+    result = await DatabasePool.fetchrow(
+        "SELECT COUNT(*) as count FROM tickets"
+    )
+    return result["count"] if result else 0
+
+
+async def get_channel_breakdown() -> Dict[str, int]:
+    """Get ticket count breakdown by channel (all time, as percentages)."""
+    rows = await DatabasePool.fetch(
+        """
+        SELECT source_channel, COUNT(*) as count
+        FROM tickets
+        GROUP BY source_channel
+        """
+    )
+    total = sum(r["count"] for r in rows) or 1
+    return {
+        r["source_channel"]: round((r["count"] / total) * 100)
+        for r in rows
+    } if rows else {"web_form": 60, "whatsapp": 25, "email": 15}
 
 
 async def get_recent_tickets(
@@ -856,4 +894,68 @@ async def insert_channel_config(
         greeting_template,
         signature_template,
         max_response_length,
+    )
+
+
+# =============================================================================
+# Ticket Management
+# =============================================================================
+
+async def delete_ticket(ticket_id: str) -> bool:
+    """Delete a ticket and all related data (messages, conversations)."""
+    try:
+        ticket_uuid = UUID(ticket_id)
+    except ValueError:
+        return False
+
+    # First get the ticket to find its conversation_id
+    ticket = await DatabasePool.fetchrow(
+        "SELECT conversation_id FROM tickets WHERE id = $1",
+        ticket_uuid,
+    )
+
+    if not ticket:
+        return False
+
+    convo_id = ticket["conversation_id"]
+
+    # Delete in order: messages -> ticket -> conversation
+    if convo_id:
+        await DatabasePool.execute(
+            "DELETE FROM messages WHERE conversation_id = $1",
+            convo_id,
+        )
+
+    # Delete the ticket first (it references conversation)
+    result = await DatabasePool.execute(
+        "DELETE FROM tickets WHERE id = $1",
+        ticket_uuid,
+    )
+
+    # Then delete the conversation
+    if convo_id:
+        await DatabasePool.execute(
+            "DELETE FROM conversations WHERE id = $1",
+            convo_id,
+        )
+
+    return "DELETE 1" in result
+
+
+async def update_ticket_status(ticket_id: str, status: str) -> Optional[Record]:
+    """Update ticket status."""
+    try:
+        ticket_uuid = UUID(ticket_id)
+    except ValueError:
+        return None
+
+    return await DatabasePool.fetchrow(
+        """
+        UPDATE tickets
+        SET status = $2, updated_at = NOW()
+        WHERE id = $1
+        RETURNING *
+        """,
+        ticket_uuid,
+        status,
     )

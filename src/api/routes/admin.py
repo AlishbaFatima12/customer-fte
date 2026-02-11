@@ -71,28 +71,26 @@ async def get_dashboard_stats() -> Dict[str, Any]:
     """
     Get real-time dashboard statistics.
 
-    Returns:
-    - Total tickets today
-    - Open tickets
-    - Average response time
-    - Escalation rate
-    - Channel breakdown
-    - Sentiment score
+    Returns consistent stats - all metrics are ALL TIME unless suffixed with _today.
     """
     try:
         # Get today's date range
         today = datetime.utcnow().date()
         start_of_day = datetime.combine(today, datetime.min.time())
 
-        # Get ticket counts
-        total_today = await queries.count_tickets_since(start_of_day)
+        # ALL TIME ticket counts (consistent)
+        total_tickets = await queries.count_all_tickets()
         open_tickets = await queries.count_tickets_by_status(["open", "in_progress"])
         escalated = await queries.count_tickets_by_status(["escalated"])
         resolved = await queries.count_tickets_by_status(["resolved", "closed"])
 
-        # Calculate rates
-        total_all = total_today if total_today > 0 else 1
-        escalation_rate = round((escalated / total_all) * 100, 1) if total_all > 0 else 0
+        # TODAY's counts
+        total_today = await queries.count_tickets_since(start_of_day)
+
+        # Calculate rates based on ALL tickets
+        total_for_rate = total_tickets if total_tickets > 0 else 1
+        escalation_rate = round((escalated / total_for_rate) * 100, 1)
+        resolution_rate = round((resolved / total_for_rate) * 100, 1)
 
         # Get average response time (mock for now, would come from metrics)
         avg_response_time = 4.2  # minutes
@@ -100,46 +98,52 @@ async def get_dashboard_stats() -> Dict[str, Any]:
         # Get sentiment average
         avg_sentiment = await queries.get_average_sentiment_today() or 0.85
 
-        # Channel breakdown
-        channel_stats = await queries.get_channel_breakdown_today()
+        # Channel breakdown (all time)
+        channel_stats = await queries.get_channel_breakdown()
 
         return {
-            "total_tickets_today": total_today,
+            # Main stats (all time)
+            "total_tickets": total_tickets,
             "open_tickets": open_tickets,
             "resolved_tickets": resolved,
             "escalated_tickets": escalated,
+            # Today's activity
+            "total_tickets_today": total_today,
+            # Rates
             "escalation_rate": escalation_rate,
+            "resolution_rate": resolution_rate,
             "avg_response_time_minutes": avg_response_time,
+            # Sentiment
             "sentiment_score": round(avg_sentiment * 100),
             "sentiment_trend": "improving",
+            # Channel breakdown
             "channel_breakdown": channel_stats or {
-                "web": 58,
-                "whatsapp": 24,
-                "email": 18
+                "web_form": 60,
+                "whatsapp": 25,
+                "email": 15
             },
-            "ai_resolution_rate": 92,
-            "ai_handling_percentage": 68,
+            # AI metrics
+            "ai_resolution_rate": resolution_rate if resolved > 0 else 0,
+            "ai_handling_percentage": round((total_tickets - escalated) / total_for_rate * 100, 1) if total_tickets > 0 else 0,
         }
 
     except Exception as e:
         logger.error(f"Failed to get dashboard stats: {e}")
-        # Return mock data on error for demo
+        # Return safe defaults on error
         return {
-            "total_tickets_today": 1284,
-            "open_tickets": 84,
-            "resolved_tickets": 1156,
-            "escalated_tickets": 27,
-            "escalation_rate": 2.1,
-            "avg_response_time_minutes": 4.2,
-            "sentiment_score": 85,
-            "sentiment_trend": "improving",
-            "channel_breakdown": {
-                "web": 58,
-                "whatsapp": 24,
-                "email": 18
-            },
-            "ai_resolution_rate": 92,
-            "ai_handling_percentage": 68,
+            "total_tickets": 0,
+            "open_tickets": 0,
+            "resolved_tickets": 0,
+            "escalated_tickets": 0,
+            "total_tickets_today": 0,
+            "escalation_rate": 0,
+            "resolution_rate": 0,
+            "avg_response_time_minutes": 0,
+            "sentiment_score": 0,
+            "sentiment_trend": "neutral",
+            "channel_breakdown": {"web_form": 0, "whatsapp": 0, "email": 0},
+            "ai_resolution_rate": 0,
+            "ai_handling_percentage": 0,
         }
 
 
@@ -248,6 +252,100 @@ def format_time_ago(dt: datetime) -> str:
     else:
         days = int(diff.total_seconds() / 86400)
         return f"{days}d ago"
+
+
+@router.delete(
+    "/tickets/{ticket_id}",
+    summary="Delete a ticket",
+)
+async def delete_ticket(ticket_id: str) -> Dict[str, Any]:
+    """Delete a ticket and its related data."""
+    try:
+        # Delete ticket and cascade to messages, conversations
+        deleted = await queries.delete_ticket(ticket_id)
+        if deleted:
+            logger.info(f"Deleted ticket {ticket_id}")
+            return {"success": True, "message": f"Ticket {ticket_id} deleted"}
+        else:
+            raise HTTPException(status_code=404, detail="Ticket not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to delete ticket {ticket_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class ResolveRequest(BaseModel):
+    resolution_note: Optional[str] = None
+
+
+@router.post(
+    "/tickets/{ticket_id}/resolve",
+    summary="Resolve a ticket and notify customer",
+)
+async def resolve_ticket(ticket_id: str, req: ResolveRequest = None) -> Dict[str, Any]:
+    """
+    Mark ticket as resolved and send resolution email to customer.
+    """
+    from src.queue.email_queue import queue_email
+
+    try:
+        # Get ticket details first
+        ticket = await ticket_service.get_ticket_detail(UUID(ticket_id))
+        if not ticket:
+            raise HTTPException(status_code=404, detail="Ticket not found")
+
+        # Update status to resolved
+        updated = await queries.update_ticket_status(ticket_id, "resolved")
+        if not updated:
+            raise HTTPException(status_code=500, detail="Failed to update ticket")
+
+        # Get customer email - ticket is a Pydantic model, use attribute access
+        customer = await queries.get_customer_by_id(ticket.customer_id)
+        if customer and customer.get("email"):
+            short_id = ticket_id[:8].upper()
+            resolution_note = req.resolution_note if req else None
+            note_text = f"\n\nResolution Note: {resolution_note}" if resolution_note else ""
+
+            # Use attribute access for Pydantic model
+            subject_text = ticket.subject or 'Your inquiry'
+            email_body = f"""Hi {customer.get('name', 'Valued Customer')},
+
+Great news! Your support ticket has been resolved.
+
+TICKET ID: CF-{short_id}
+Subject: {subject_text}
+Status: RESOLVED{note_text}
+
+If you have any further questions or if the issue persists, please reply to this email or submit a new ticket.
+
+Thank you for choosing CloudFlow!
+
+Best regards,
+CloudFlow Support Team
+"""
+            try:
+                await queue_email(
+                    to_email=customer["email"],
+                    subject=f"Ticket Resolved - CF-{short_id}",
+                    body=email_body,
+                    ticket_id=ticket_id,
+                )
+                logger.info(f"Resolution email queued for {customer['email']}")
+            except Exception as e:
+                logger.warning(f"Could not queue resolution email: {e}")
+
+        return {
+            "success": True,
+            "message": f"Ticket {ticket_id} marked as resolved",
+            "email_sent": bool(customer and customer.get("email")),
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to resolve ticket {ticket_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post(

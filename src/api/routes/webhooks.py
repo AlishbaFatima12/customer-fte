@@ -103,12 +103,14 @@ async def whatsapp_webhook(request: Request):
             from src.agent.customer_success_agent import CustomerSuccessAgent
 
             agent = CustomerSuccessAgent()
+            # Use skip_send_response=True - webhook handles sending via Twilio
             ai_response = await agent.run(
                 message=body_text,
                 customer_id=str(customer.id),
                 ticket_id=str(ticket.id),
                 channel="whatsapp",
                 customer_name=profile_name,
+                skip_send_response=True,
             )
             logger.info(f"AI Response: {ai_response[:100]}...")
         except Exception as e:
@@ -142,8 +144,13 @@ async def whatsapp_webhook(request: Request):
             if not from_wa.startswith("whatsapp:"):
                 from_wa = f"whatsapp:{from_wa}"
 
-            # Truncate for WhatsApp (max 1600 chars)
-            reply_text = ai_response[:1500] if len(ai_response) > 1500 else ai_response
+            # Add ticket ID and tracking info to response
+            short_id = str(ticket.id)[:8].upper()
+            ticket_info = f"\n\n📋 *Ticket:* CF-{short_id}\n🔗 *Track:* cloudflow.io/track/{ticket.id}"
+
+            # Combine response with ticket info (max 1600 chars for WhatsApp)
+            full_response = ai_response + ticket_info
+            reply_text = full_response[:1500] if len(full_response) > 1500 else full_response
 
             message = client.messages.create(
                 body=reply_text,

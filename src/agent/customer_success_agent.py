@@ -59,6 +59,7 @@ class CustomerSuccessAgent:
         customer_name: Optional[str] = None,
         customer_email: Optional[str] = None,
         context: Optional[Dict[str, Any]] = None,
+        skip_send_response: bool = False,
     ) -> str:
         """
         Process a customer message and generate a response.
@@ -102,7 +103,23 @@ class CustomerSuccessAgent:
         # Add channel formatting instructions
         channel_instructions = get_channel_instruction(channel)
 
-        # Construct the full prompt
+        # Construct the full prompt - conditionally include send_response instruction
+        if skip_send_response:
+            action_instructions = """Please help this customer. Remember to:
+1. Search the knowledge base for relevant information
+2. Analyze sentiment to understand their emotional state
+3. Check if escalation is needed
+4. Provide a helpful, accurate response directly - DO NOT use the send_response tool
+
+IMPORTANT: Just output your helpful response text directly. The calling system will handle delivery."""
+        else:
+            action_instructions = """Please help this customer. Remember to:
+1. Search the knowledge base for relevant information
+2. Analyze sentiment to understand their emotional state
+3. Check if escalation is needed
+4. Provide a helpful, accurate response
+5. Send the response via the appropriate channel"""
+
         full_message = f"""
 {context_str}
 
@@ -111,12 +128,7 @@ Customer Message:
 
 {channel_instructions}
 
-Please help this customer. Remember to:
-1. Search the knowledge base for relevant information
-2. Analyze sentiment to understand their emotional state
-3. Check if escalation is needed
-4. Provide a helpful, accurate response
-5. Send the response via the appropriate channel
+{action_instructions}
 """
 
         try:

@@ -1094,7 +1094,7 @@
                             <span class="text-xs font-bold text-green-400 bg-green-400/10 px-2 py-1 rounded-full">+12%</span>
                         </div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Tickets</p>
-                        <h3 class="text-3xl font-bold mono" x-text="stats.total_tickets_today.toLocaleString()">0</h3>
+                        <h3 class="text-3xl font-bold mono" x-text="stats.total_tickets.toLocaleString()">0</h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
                             <div class="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full" style="width: 72%"></div>
                         </div>
@@ -1111,7 +1111,7 @@
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Open Tickets</p>
                         <h3 class="text-3xl font-bold mono" x-text="stats.open_tickets">0</h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" :style="`width: ${Math.min(stats.open_tickets / stats.total_tickets_today * 100 || 35, 100)}%`"></div>
+                            <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" :style="`width: ${Math.min(stats.open_tickets / (stats.total_tickets || 1) * 100, 100)}%`"></div>
                         </div>
                     </div>
 
@@ -1157,7 +1157,7 @@
                                     <div class="w-3 h-3 rounded-full bg-blue-500"></div>
                                     Web Form
                                 </span>
-                                <span class="mono font-semibold" x-text="`${stats.channel_breakdown.web || 0}%`">0%</span>
+                                <span class="mono font-semibold" x-text="`${stats.channel_breakdown.web_form || 0}%`">0%</span>
                             </div>
                             <div class="flex items-center justify-between text-sm">
                                 <span class="flex items-center gap-2">
@@ -1312,9 +1312,19 @@
                                             </td>
                                             <td class="px-6 py-4 text-sm text-gray-500 mono" x-text="ticket.created || ticket.created_at"></td>
                                             <td class="px-6 py-4 text-right">
-                                                <button @click="viewTicket(ticket)" class="text-blue-400 hover:text-white text-xs font-bold uppercase tracking-tight opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    View →
-                                                </button>
+                                                <div class="flex gap-2 justify-end items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button @click="viewTicket(ticket)" class="text-blue-400 hover:text-white text-xs font-bold uppercase tracking-tight">
+                                                        View
+                                                    </button>
+                                                    <template x-if="ticket.status !== 'resolved'">
+                                                        <button @click.stop="resolveTicket(ticket)" class="text-green-400 hover:text-green-300 text-xs font-bold uppercase tracking-tight">
+                                                            Resolve
+                                                        </button>
+                                                    </template>
+                                                    <button @click.stop="deleteTicket(ticket)" class="text-red-400 hover:text-red-300 text-xs font-bold uppercase tracking-tight">
+                                                        Delete
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     </template>
@@ -1442,15 +1452,17 @@
 
                 // Dashboard stats (reactive)
                 stats: {
+                    total_tickets: 0,
                     total_tickets_today: 0,
                     open_tickets: 0,
                     resolved_tickets: 0,
                     escalated_tickets: 0,
                     escalation_rate: 0,
+                    resolution_rate: 0,
                     avg_response_time_minutes: 0,
                     sentiment_score: 0,
                     sentiment_trend: 'stable',
-                    channel_breakdown: { web: 0, whatsapp: 0, email: 0 },
+                    channel_breakdown: { web_form: 0, whatsapp: 0, email: 0 },
                     ai_resolution_rate: 0,
                     ai_handling_percentage: 0
                 },
@@ -1532,23 +1544,37 @@
                     this.activeTicket = null;
                     this.ticketError = null;
 
-                    if (!this.searchId || this.searchId.length < 3) {
+                    // Clean up the search ID - handle CF- prefix and whitespace
+                    let cleanId = (this.searchId || '').trim();
+
+                    if (!cleanId || cleanId.length < 3) {
                         this.ticketError = 'Please enter a valid ticket ID';
                         return;
                     }
 
                     try {
-                        const response = await fetch(`${this.apiUrl}/api/support/ticket/${this.searchId}`);
+                        const url = `${this.apiUrl}/api/support/ticket/${encodeURIComponent(cleanId)}`;
+                        console.log('Fetching ticket from:', url);
+
+                        const response = await fetch(url);
+                        console.log('Response status:', response.status);
+
                         if (response.ok) {
                             const data = await response.json();
+                            console.log('Ticket data received:', data.id);
                             // Ensure messages array exists
                             if (!data.messages) {
                                 data.messages = [];
                             }
+                            // Map source_channel to channel for frontend compatibility
+                            data.channel = data.source_channel || data.channel || 'web_form';
                             this.activeTicket = data;
                         } else if (response.status === 404) {
-                            this.ticketError = `Ticket "${this.searchId}" not found. Please check the ID and try again.`;
+                            console.log('Ticket not found for ID:', cleanId);
+                            this.ticketError = `Ticket "${cleanId}" not found. Please check the ID and try again.`;
                         } else {
+                            const errorText = await response.text();
+                            console.error('Fetch error:', response.status, errorText);
                             this.ticketError = 'Unable to fetch ticket. Please try again.';
                         }
                     } catch (error) {
@@ -1674,6 +1700,54 @@
                     this.page = 'status';
                 },
 
+                async resolveTicket(ticket) {
+                    if (!confirm(`Mark ticket ${ticket.id} as resolved? An email will be sent to the customer.`)) {
+                        return;
+                    }
+                    try {
+                        const ticketId = ticket.full_id || ticket.id;
+                        const response = await fetch(`${this.apiUrl}/api/admin/tickets/${ticketId}/resolve`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ resolution_note: 'Resolved by support agent' })
+                        });
+                        const data = await response.json();
+                        if (response.ok && data.success) {
+                            this.addNotification('success', 'Ticket Resolved', `${ticket.id} marked as resolved`, null);
+                            await this.fetchRecentTickets();
+                            await this.fetchDashboardStats();
+                        } else {
+                            throw new Error(data.detail || 'Failed to resolve');
+                        }
+                    } catch (error) {
+                        console.error('Resolve failed:', error);
+                        this.addNotification('error', 'Resolve Failed', error.message, null);
+                    }
+                },
+
+                async deleteTicket(ticket) {
+                    if (!confirm(`Are you sure you want to delete ticket ${ticket.id}? This cannot be undone.`)) {
+                        return;
+                    }
+                    try {
+                        const ticketId = ticket.full_id || ticket.id;
+                        const response = await fetch(`${this.apiUrl}/api/admin/tickets/${ticketId}`, {
+                            method: 'DELETE'
+                        });
+                        const data = await response.json();
+                        if (response.ok && data.success) {
+                            this.addNotification('success', 'Ticket Deleted', `${ticket.id} has been removed`, null);
+                            await this.fetchRecentTickets();
+                            await this.fetchDashboardStats();
+                        } else {
+                            throw new Error(data.detail || 'Failed to delete');
+                        }
+                    } catch (error) {
+                        console.error('Delete failed:', error);
+                        this.addNotification('error', 'Delete Failed', error.message, null);
+                    }
+                },
+
                 // Theme toggle
                 toggleTheme() {
                     this.darkMode = !this.darkMode;
@@ -1797,6 +1871,10 @@
                 },
 
                 init() {
+                    // Reset success modal on page load (prevent stale state)
+                    this.showSuccess = false;
+                    this.submittedTicketId = '';
+
                     // Check for existing staff session
                     this.checkStaffSession();
 
@@ -1850,9 +1928,9 @@
                                 labels: ['Web', 'WhatsApp', 'Email'],
                                 datasets: [{
                                     data: [
-                                        this.stats.channel_breakdown.web || 58,
-                                        this.stats.channel_breakdown.whatsapp || 24,
-                                        this.stats.channel_breakdown.email || 18
+                                        this.stats.channel_breakdown.web_form || 0,
+                                        this.stats.channel_breakdown.whatsapp || 0,
+                                        this.stats.channel_breakdown.email || 0
                                     ],
                                     backgroundColor: ['#2563EB', '#25D366', '#F59E0B'],
                                     borderWidth: 0,

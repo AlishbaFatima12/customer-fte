@@ -101,11 +101,24 @@ def create_app() -> FastAPI:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ):
+        # Convert errors to JSON-serializable format
+        errors = []
+        for err in exc.errors():
+            error_dict = {
+                "type": err.get("type", "validation_error"),
+                "loc": list(err.get("loc", [])),
+                "msg": str(err.get("msg", "Validation error")),
+            }
+            # Include input only if it's simple
+            if "input" in err and isinstance(err["input"], (str, int, float, bool, type(None))):
+                error_dict["input"] = err["input"]
+            errors.append(error_dict)
+
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
-                "detail": exc.errors(),
-                "body": exc.body if hasattr(exc, "body") else None,
+                "detail": errors,
+                "body": None,
             },
         )
 

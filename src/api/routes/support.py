@@ -6,6 +6,7 @@ T035: GET /api/support/ticket/{ticket_id} - Get ticket status
 Implements FR-010 (ticket-first workflow) and FR-013 (ticket status checking).
 """
 
+import asyncio
 import logging
 from uuid import UUID
 
@@ -23,6 +24,176 @@ from src.services import ticket_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+async def process_ticket_with_agent(
+    ticket_id: str,
+    customer_id: str,
+    customer_email: str,
+    customer_name: str,
+    message: str,
+    subject: str,
+    priority: str,
+    conversation_id: str,
+):
+    """
+    Background task: Run AI agent to generate response and send email.
+
+    This is triggered after ticket creation to provide immediate AI assistance.
+    """
+    from src.agent.customer_success_agent import CustomerSuccessAgent
+    from src.database import queries
+
+    # Admin email for internal notifications
+    ADMIN_EMAIL = "alishbafatima25@gmail.com"
+
+    try:
+        logger.info(f"Agent processing ticket {ticket_id}")
+
+        # Build context message including priority
+        full_message = f"""Subject: {subject}
+Priority: {priority}
+
+Customer Message:
+{message}
+
+IMPORTANT: Generate ONLY the customer-facing response. Do NOT use the send_response tool -
+the system will handle delivery. Just provide your helpful response directly."""
+
+        # Run the AI agent - skip_send_response=True since we handle email separately
+        agent = CustomerSuccessAgent()
+        ai_response = await agent.run(
+            message=full_message,
+            customer_id=customer_id,
+            ticket_id=ticket_id,
+            channel="web_form",
+            customer_name=customer_name,
+            customer_email=customer_email,
+            context={"priority": priority},
+            skip_send_response=True,
+        )
+
+        logger.info(f"Agent generated response for ticket {ticket_id}")
+
+        # Filter out agent summary messages (starts with "I've sent" or similar)
+        # Only keep the actual customer response
+        customer_response = ai_response
+        admin_summary = None
+
+        # Check if response contains both customer message and agent summary
+        summary_markers = ["I've sent", "I have sent", "I've notified", "I've escalated", "If there are any other"]
+        for marker in summary_markers:
+            if marker in ai_response:
+                # Split at the summary part
+                parts = ai_response.split(marker)
+                if len(parts) > 1:
+                    customer_response = parts[0].strip()
+                    admin_summary = marker + parts[1]
+                break
+
+        # Only save customer-facing response to conversation (skip if empty or just summary)
+        if customer_response and len(customer_response) > 50:
+            await queries.create_message(
+                conversation_id=UUID(conversation_id),
+                role="assistant",
+                content=customer_response,
+                channel="web_form",
+                direction="outbound",
+            )
+
+        # Send response email to customer
+        short_id = ticket_id[:8].upper()
+        email_body = f"""Hi {customer_name or 'Valued Customer'},
+
+Thank you for contacting CloudFlow Support!
+
+TICKET ID: CF-{short_id}
+Subject: {subject}
+Priority: {priority.upper()}
+
+---
+
+{customer_response}
+
+---
+
+Track your ticket: Use ticket ID CF-{short_id}
+Reply to this email for follow-up questions.
+
+Best regards,
+CloudFlow AI Support
+"""
+
+        await queue_email(
+            to_email=customer_email,
+            subject=f"[CF-{short_id}] {subject} - CloudFlow Support",
+            body=email_body,
+            ticket_id=ticket_id,
+        )
+
+        logger.info(f"Response email queued for customer {customer_email}")
+
+        # Send admin notification email (internal tracking)
+        admin_body = f"""TICKET HANDLED BY AI AGENT
+
+Ticket ID: CF-{short_id}
+Customer: {customer_name} ({customer_email})
+Subject: {subject}
+Priority: {priority.upper()}
+
+---
+CUSTOMER INQUIRY:
+{message}
+
+---
+AI RESPONSE SENT:
+{customer_response}
+
+---
+AGENT NOTES:
+{admin_summary or 'Response sent successfully.'}
+
+---
+Dashboard: Check admin panel for full conversation history.
+"""
+
+        await queue_email(
+            to_email=ADMIN_EMAIL,
+            subject=f"[ADMIN] AI Handled: CF-{short_id} - {subject}",
+            body=admin_body,
+            ticket_id=ticket_id,
+        )
+
+        logger.info(f"Admin notification sent to {ADMIN_EMAIL}")
+
+    except Exception as e:
+        logger.error(f"Agent processing failed for ticket {ticket_id}: {e}")
+        # Send fallback email
+        try:
+            short_id = ticket_id[:8].upper()
+            fallback_body = f"""Hi {customer_name or 'Valued Customer'},
+
+Thank you for contacting CloudFlow Support!
+
+TICKET ID: CF-{short_id}
+Subject: {subject}
+
+Your request has been received and is being reviewed by our team.
+We'll get back to you shortly.
+
+Track your ticket: Use ticket ID CF-{short_id}
+
+Best regards,
+CloudFlow Support Team
+"""
+            await queue_email(
+                to_email=customer_email,
+                subject=f"[CF-{short_id}] {subject} - Ticket Received",
+                body=fallback_body,
+                ticket_id=ticket_id,
+            )
+        except Exception as email_error:
+            logger.error(f"Fallback email also failed: {email_error}")
 
 
 class ReplyRequest(BaseModel):
@@ -89,43 +260,31 @@ async def submit_support_form(
 
         logger.info(f"Support form submitted, ticket: {ticket.id}")
 
-        # Queue confirmation email via Redis (non-blocking)
+        # Trigger AI agent in background to process and respond
+        # This runs async so form returns immediately (~2-3s)
+        # Agent will: analyze issue, generate response, save to conversation, send email
+        background_tasks.add_task(
+            process_ticket_with_agent,
+            ticket_id=str(ticket.id),
+            customer_id=str(ticket.customer_id),
+            customer_email=submission.email,
+            customer_name=submission.name or "Valued Customer",
+            message=submission.message,
+            subject=submission.subject or "Support Request",
+            priority=submission.priority or "medium",
+            conversation_id=str(ticket.conversation_id),
+        )
+
+        # Return response immediately (agent runs in background)
         short_id = str(ticket.id)[:8].upper()
-        email_body = f"""Hi {submission.name or 'Valued Customer'},
-
-Thank you for contacting CloudFlow Support!
-
-Your ticket has been created successfully.
-
-TICKET ID: CF-{short_id}
-Subject: {submission.subject or 'Support Request'}
-Status: Open
-
-We'll respond to your inquiry shortly.
-
-Best regards,
-CloudFlow Support Team
-"""
-        try:
-            await queue_email(
-                to_email=submission.email,
-                subject=f"Ticket Received - CF-{short_id}",
-                body=email_body,
-                ticket_id=str(ticket.id),
-            )
-        except Exception as e:
-            # Redis not available - log but don't fail
-            logger.warning(f"Could not queue email (Redis unavailable): {e}")
-
-        # Return response immediately
         return TicketCreatedResponse(
             success=True,
             ticket_id=ticket.id,
             status=ticket.status,
             message=(
                 f"Thank you for contacting CloudFlow Support! "
-                f"Your request has been received and assigned ticket ID: {str(ticket.id)[:8]}. "
-                f"We'll respond to {submission.email} shortly."
+                f"Your request has been received and assigned ticket ID: CF-{short_id}. "
+                f"Our AI assistant is analyzing your issue and will respond shortly to {submission.email}."
             ),
         )
 
@@ -254,6 +413,7 @@ async def reply_to_ticket(ticket_id: UUID, reply: ReplyRequest):
                 customer_id=str(ticket["customer_id"]),
                 ticket_id=str(ticket_id),
                 channel="web_form",
+                skip_send_response=True,
             )
         except Exception as e:
             logger.error(f"AI agent failed: {e}")

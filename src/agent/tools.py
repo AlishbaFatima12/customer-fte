@@ -244,7 +244,6 @@ async def escalate_to_human(
         Escalation confirmation
     """
     from src.database import queries
-    from src.schemas.escalation import EscalationCreate
 
     try:
         # Map reason string to enum
@@ -253,13 +252,7 @@ async def escalate_to_human(
         except ValueError:
             escalation_reason = EscalationReason.HUMAN_REQUESTED
 
-        escalation_data = EscalationCreate(
-            ticket_id=UUID(ticket_id),
-            reason=escalation_reason,
-            context_summary=context_summary,
-            urgency=urgency,
-        )
-
+        # Create escalation directly in database
         escalation = await queries.create_escalation(
             ticket_id=UUID(ticket_id),
             reason=escalation_reason.value,

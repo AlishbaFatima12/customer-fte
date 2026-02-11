@@ -28,7 +28,7 @@ class ChannelAdaptationSkill:
         if channel == "email":
             return format_for_email(response, customer_name, ticket_id)
         elif channel == "whatsapp":
-            return format_for_whatsapp(response)
+            return format_for_whatsapp(response, ticket_id)
         elif channel == "web_form":
             return format_for_web(response, ticket_id)
         else:
@@ -84,11 +84,15 @@ def format_for_email(
     formatted = add_email_greeting(customer_name)
 
     # Add content (truncated if needed)
-    formatted += truncate_to_word_limit(content, 450)  # Leave room for greeting/signature
+    formatted += truncate_to_word_limit(content, 400)  # Leave room for tracking info
 
-    # Add ticket reference if available
+    # Add ticket reference and tracking link
     if ticket_id:
-        formatted += f"\n\nReference: Ticket #{str(ticket_id)[:8]}"
+        short_id = str(ticket_id)[:8].upper()
+        formatted += f"\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        formatted += f"\n📋 Your Ticket: CF-{short_id}"
+        formatted += f"\n🔗 Track Status: https://cloudflow.io/track/{ticket_id}"
+        formatted += f"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
     # Add signature
     formatted += add_email_signature()
@@ -96,11 +100,15 @@ def format_for_email(
     return formatted
 
 
-def format_for_whatsapp(content: str) -> str:
+def format_for_whatsapp(content: str, ticket_id: Optional[str] = None) -> str:
     """
     Format response for WhatsApp.
 
-    Per FR-016: WhatsApp responses are concise, <160 chars preferred.
+    Per FR-016: WhatsApp responses are concise.
+    Due to Twilio sandbox 5-message limit, combine all info in ONE message:
+    - Ticket number
+    - Guidance
+    - Tracking link
     """
     # Remove markdown formatting
     cleaned = remove_markdown(content)
@@ -109,16 +117,20 @@ def format_for_whatsapp(content: str) -> str:
     cleaned = re.sub(r'\n\s*\n', '\n\n', cleaned)
     cleaned = re.sub(r' +', ' ', cleaned)
 
-    # Try to keep under 160 chars for ideal WhatsApp experience
-    if len(cleaned) <= 160:
-        return cleaned.strip()
+    # Truncate content if too long (leave room for ticket info)
+    if len(cleaned) > 800:
+        cleaned = cleaned[:800] + "..."
 
-    # If longer, truncate intelligently
-    # First try to find a good break point
-    if len(cleaned) > 4096:  # WhatsApp absolute limit
+    # Add ticket info and tracking link (critical for WhatsApp due to 5-msg limit)
+    if ticket_id:
+        short_id = str(ticket_id)[:8].upper()
+        cleaned += f"\n\n📋 *Ticket:* CF-{short_id}"
+        cleaned += f"\n🔗 *Track:* cloudflow.io/track/{ticket_id}"
+
+    # WhatsApp absolute limit is 4096
+    if len(cleaned) > 4096:
         cleaned = cleaned[:4000] + "..."
 
-    # For medium-length messages, just return as-is
     return cleaned.strip()
 
 
@@ -130,13 +142,17 @@ def format_for_web(
     Format response for web form display.
 
     Semi-formal, max 300 words.
+    Include ticket reference and tracking info.
     """
     # Truncate to word limit
-    formatted = truncate_to_word_limit(content, 300)
+    formatted = truncate_to_word_limit(content, 280)  # Leave room for tracking info
 
-    # Add ticket reference if available
+    # Add ticket reference and tracking info
     if ticket_id:
-        formatted += f"\n\nYour ticket reference: #{str(ticket_id)[:8]}"
+        short_id = str(ticket_id)[:8].upper()
+        formatted += f"\n\n━━━━━━━━━━━━━━━━━━━━━━"
+        formatted += f"\n📋 Your Ticket: CF-{short_id}"
+        formatted += f"\n🔗 Track your ticket status anytime using the 'Track Ticket' page above."
 
     return formatted
 
