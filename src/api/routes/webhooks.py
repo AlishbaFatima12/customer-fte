@@ -95,6 +95,7 @@ async def whatsapp_webhook(request: Request):
             role="user",
             content=body_text,
             channel="whatsapp",
+            direction="inbound",
         )
 
         # Step 5: Generate AI response
@@ -124,6 +125,7 @@ async def whatsapp_webhook(request: Request):
             role="assistant",
             content=ai_response,
             channel="whatsapp",
+            direction="outbound",
         )
 
         # Step 7: Send reply via Twilio API
@@ -250,6 +252,7 @@ async def gmail_webhook(request: Request):
                     role="user",
                     content=content,
                     channel="email",
+                    direction="inbound",
                 )
 
                 # Produce to Kafka

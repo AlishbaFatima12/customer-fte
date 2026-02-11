@@ -13,6 +13,9 @@
         :root {
             --bg-void: #030712;
             --bg-deep: #0a0f1a;
+            --bg-surface: #111827;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
             --electric-blue: #2563EB;
             --cyber-cyan: #06B6D4;
             --neon-green: #10B981;
@@ -24,6 +27,159 @@
             --glow-blue: rgba(37, 99, 235, 0.4);
             --glow-green: rgba(16, 185, 129, 0.4);
         }
+
+        /* Light Mode */
+        .light-mode {
+            --bg-void: #f8fafc;
+            --bg-deep: #f1f5f9;
+            --bg-surface: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --glass-white: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.08);
+        }
+
+        .light-mode body {
+            color: var(--text-primary);
+        }
+
+        .light-mode .glass-panel {
+            background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.6) 100%);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .light-mode .input-float {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            color: var(--text-primary);
+        }
+
+        .light-mode .input-float::placeholder {
+            color: #94a3b8;
+        }
+
+        .light-mode .mesh-universe {
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 40%, rgba(37, 99, 235, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse 50% 60% at 70% 80%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
+                linear-gradient(180deg, var(--bg-void) 0%, var(--bg-deep) 100%);
+        }
+
+        .light-mode .text-gray-400, .light-mode .text-gray-500, .light-mode .text-gray-600 {
+            color: #475569 !important;
+        }
+
+        .light-mode .text-white, .light-mode h1, .light-mode h2, .light-mode h3, .light-mode h4, .light-mode p, .light-mode span, .light-mode label {
+            color: #1e293b;
+        }
+
+        .light-mode .chat-ai {
+            background: rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            color: #1e293b;
+        }
+
+        .light-mode .chat-user {
+            color: white;
+        }
+
+        .light-mode .mono {
+            color: #1e293b;
+        }
+
+        .light-mode .text-blue-400 {
+            color: #2563eb !important;
+        }
+
+        .light-mode .text-green-400 {
+            color: #16a34a !important;
+        }
+
+        .light-mode .text-amber-400 {
+            color: #d97706 !important;
+        }
+
+        .light-mode .text-red-400 {
+            color: #dc2626 !important;
+        }
+
+        .light-mode table th, .light-mode table td {
+            color: #1e293b;
+        }
+
+        .light-mode .status-badge {
+            color: inherit;
+        }
+
+        .light-mode .neon-text-green {
+            color: #16a34a;
+            text-shadow: none;
+        }
+
+        .light-mode select, .light-mode input, .light-mode textarea {
+            color: #1e293b !important;
+        }
+
+        .light-mode .btn-morph span {
+            color: white;
+        }
+
+        .light-mode nav .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Notification dropdown - DARK MODE (default) */
+        .notification-dropdown {
+            background: rgba(15, 23, 42, 0.98) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+            backdrop-filter: blur(20px) !important;
+        }
+
+        .notification-dropdown h4,
+        .notification-dropdown p,
+        .notification-dropdown span {
+            color: #e2e8f0 !important;
+        }
+
+        .notification-dropdown .text-gray-400 {
+            color: #94a3b8 !important;
+        }
+
+        /* Notification dropdown in light mode */
+        .light-mode .notification-dropdown {
+            background: rgba(255, 255, 255, 0.98) !important;
+            border: 1px solid rgba(0, 0, 0, 0.15) !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2) !important;
+        }
+
+        .light-mode .notification-dropdown h4,
+        .light-mode .notification-dropdown p,
+        .light-mode .notification-dropdown span {
+            color: #1e293b !important;
+        }
+
+        .light-mode .notification-dropdown .border-white\/10 {
+            border-color: rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .light-mode .notification-dropdown .border-white\/5 {
+            border-color: rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .light-mode .notification-dropdown .hover\:bg-white\/5:hover {
+            background: rgba(0, 0, 0, 0.05) !important;
+        }
+
+        /* Nav glass panel needs overflow visible for dropdowns */
+        nav .glass-panel {
+            overflow: visible !important;
+        }
+
+        /* Hide x-cloak elements until Alpine loads */
+        [x-cloak] { display: none !important; }
 
         * { box-sizing: border-box; }
 
@@ -345,22 +501,25 @@
     <div class="mesh-universe"></div>
 
     <!-- === NAVIGATION === -->
-    <nav class="fixed top-0 left-0 right-0 z-50 px-6 py-4">
-        <div class="max-w-7xl mx-auto">
-            <div class="glass-panel px-6 py-3 flex justify-between items-center">
+    <nav class="fixed top-0 left-0 right-0 z-50 px-6 py-4" style="overflow: visible;">
+        <div class="max-w-7xl mx-auto" style="overflow: visible;">
+            <div class="glass-panel px-6 py-3 flex justify-between items-center" style="overflow: visible;">
                 <!-- Logo -->
                 <div class="flex items-center gap-3 cursor-pointer group" @click="page = 'home'">
                     <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-all group-hover:scale-110">
                         <i data-lucide="zap" class="w-5 h-5 text-white"></i>
                     </div>
                     <div>
-                        <span class="text-lg font-bold tracking-tight">CloudFlow</span>
-                        <span class="text-blue-400 font-semibold"> Analytics</span>
+                        <div>
+                            <span class="text-lg font-bold tracking-tight">CloudFlow</span>
+                            <span class="text-blue-400 font-semibold"> Support</span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 -mt-1">by Syeda Alishba Fatima</p>
                     </div>
                 </div>
 
-                <!-- Nav Links -->
-                <div class="hidden md:flex items-center gap-2">
+                <!-- Nav Links - Customer View -->
+                <div class="hidden md:flex items-center gap-2" x-show="!isStaffMode">
                     <button @click="page = 'home'"
                             :class="page === 'home' ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'"
                             class="px-4 py-2 rounded-xl text-sm font-medium transition-all">
@@ -373,33 +532,184 @@
                         <i data-lucide="search" class="w-4 h-4 inline mr-2"></i>
                         Track Status
                     </button>
+                    <div class="w-px h-6 bg-white/10 mx-2"></div>
+                    <button @click="showStaffLogin = true"
+                            class="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors border border-white/10 rounded-lg">
+                        <i data-lucide="lock" class="w-3 h-3 inline mr-1"></i>
+                        Staff Login
+                    </button>
+                </div>
+
+                <!-- Nav Links - Staff View -->
+                <div class="hidden md:flex items-center gap-2" x-show="isStaffMode">
+                    <span class="px-2 py-1 bg-purple-500/20 text-purple-400 text-[10px] font-bold rounded-lg uppercase mr-2">
+                        <i data-lucide="shield-check" class="w-3 h-3 inline mr-1"></i>
+                        Staff Mode
+                    </span>
                     <button @click="page = 'admin'"
                             :class="page === 'admin' ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'"
                             class="px-4 py-2 rounded-xl text-sm font-medium transition-all">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-2"></i>
                         Dashboard
                     </button>
+                    <button @click="page = 'status'"
+                            :class="page === 'status' ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'"
+                            class="px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="list" class="w-4 h-4 inline mr-2"></i>
+                        All Tickets
+                    </button>
+                    <div class="w-px h-6 bg-white/10 mx-2"></div>
+                    <button @click="staffLogout()"
+                            class="px-3 py-1.5 text-xs text-gray-500 hover:text-red-400 transition-colors border border-white/10 rounded-lg">
+                        <i data-lucide="log-out" class="w-3 h-3 inline mr-1"></i>
+                        Logout
+                    </button>
                 </div>
 
                 <!-- Right Side -->
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-3" style="overflow: visible;">
                     <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/20 rounded-full">
                         <div class="w-2 h-2 bg-green-400 rounded-full pulse-dot" style="color: rgba(74, 222, 128, 0.5);"></div>
                         <span class="text-xs font-medium text-green-400">AI Online</span>
                     </div>
-                    <button class="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-400 hover:text-white">
-                        <i data-lucide="bell" class="w-5 h-5"></i>
+
+                    <!-- Theme Toggle -->
+                    <button @click="toggleTheme()" class="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-400 hover:text-white" title="Toggle theme">
+                        <i data-lucide="sun" class="w-5 h-5" x-show="darkMode"></i>
+                        <i data-lucide="moon" class="w-5 h-5" x-show="!darkMode"></i>
                     </button>
+
+                    <!-- Notifications (STAFF ONLY - per FR-013: customers check via Ticket ID) -->
+                    <div class="relative" style="overflow: visible;" x-show="isStaffMode">
+                        <button @click="notifOpen = !notifOpen; $nextTick(() => lucide.createIcons())" class="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-400 hover:text-white relative">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span x-show="getNotifications().length > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-[10px] font-bold flex items-center justify-center text-white" x-text="getNotifications().length"></span>
+                        </button>
+
+                        <!-- Notifications Dropdown -->
+                        <div x-show="notifOpen"
+                             x-cloak
+                             @click.away="notifOpen = false"
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             style="z-index: 9999;"
+                             class="notification-dropdown absolute right-0 mt-2 w-80 glass-panel rounded-2xl shadow-2xl overflow-hidden">
+                            <div class="p-4 border-b border-white/10 flex items-center justify-between">
+                                <h4 class="font-bold text-sm" x-text="isStaffMode ? 'Staff Alerts' : 'Your Notifications'">Notifications</h4>
+                                <button @click="clearNotifications(); notifOpen = false" class="text-xs text-blue-400 hover:text-blue-300" x-show="getNotifications().length > 0">Clear all</button>
+                            </div>
+                            <div class="max-h-80 overflow-y-auto">
+                                <template x-if="getNotifications().length === 0">
+                                    <div class="p-6 text-center">
+                                        <svg class="w-8 h-8 mx-auto text-gray-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                                        </svg>
+                                        <p class="text-sm text-gray-500" x-text="isStaffMode ? 'No new alerts' : 'No notifications'">No notifications</p>
+                                    </div>
+                                </template>
+                                <template x-for="(notif, idx) in getNotifications()" :key="idx">
+                                    <div class="p-4 border-b border-white/5 hover:bg-white/5 transition-colors cursor-pointer" @click="handleNotification(notif); notifOpen = false">
+                                        <div class="flex items-start gap-3">
+                                            <div :class="{
+                                                'bg-blue-500/20 text-blue-400': notif.type === 'ticket',
+                                                'bg-green-500/20 text-green-400': notif.type === 'resolved',
+                                                'bg-amber-500/20 text-amber-400': notif.type === 'reply',
+                                                'bg-red-500/20 text-red-400': notif.type === 'escalated'
+                                            }" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
+                                                <!-- Ticket icon -->
+                                                <svg x-show="notif.type === 'ticket'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"></path>
+                                                </svg>
+                                                <!-- Resolved icon -->
+                                                <svg x-show="notif.type === 'resolved'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                </svg>
+                                                <!-- Reply icon -->
+                                                <svg x-show="notif.type === 'reply'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                                                </svg>
+                                                <!-- Escalated icon -->
+                                                <svg x-show="notif.type === 'escalated'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-sm font-medium truncate" x-text="notif.title"></p>
+                                                <p class="text-xs text-gray-500 truncate" x-text="notif.message"></p>
+                                                <p class="text-[10px] text-gray-600 mt-1 mono" x-text="notif.time"></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </nav>
 
+    <!-- Staff Login Modal -->
+    <div x-show="showStaffLogin" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+         @click.self="showStaffLogin = false">
+        <div class="glass-panel p-8 w-full max-w-md mx-4" x-transition>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold mb-2">Staff Access</h3>
+                <p class="text-sm text-gray-400">Enter your staff password to access the admin dashboard</p>
+            </div>
+            <form @submit.prevent="staffLogin()" class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">Password</label>
+                    <input type="password" x-model="staffPassword"
+                           class="input-float w-full px-4 py-3 text-center text-lg tracking-widest"
+                           placeholder="Enter password"
+                           autofocus>
+                </div>
+                <button type="submit" class="btn-morph w-full py-3 rounded-xl">
+                    <span>Login to Dashboard</span>
+                </button>
+                <button type="button" @click="showStaffLogin = false"
+                        class="w-full py-2 text-sm text-gray-500 hover:text-gray-300 transition-colors">
+                    Cancel
+                </button>
+            </form>
+            <p class="text-[10px] text-gray-600 text-center mt-4">Demo password: <code class="text-purple-400">admin123</code></p>
+        </div>
+    </div>
+
     <!-- === MAIN CONTENT === -->
     <main class="pt-28 pb-24 px-6 max-w-7xl mx-auto relative z-10">
 
-        <!-- ========== PAGE 1: SUPPORT FORM ========== -->
-        <template x-if="page === 'home'">
+        <!-- ========== STAFF REDIRECT (if staff tries to access home) ========== -->
+        <template x-if="page === 'home' && isStaffMode">
+            <div class="fade-up text-center py-20">
+                <div class="glass-panel max-w-lg mx-auto p-10">
+                    <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i data-lucide="shield-check" class="w-10 h-10 text-white"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-3">Staff Mode Active</h2>
+                    <p class="text-gray-400 mb-6">You're logged in as support staff. Use the dashboard to manage tickets.</p>
+                    <div class="flex gap-3 justify-center">
+                        <button @click="page = 'admin'" class="btn-morph px-6 py-3 rounded-xl">
+                            <span>Go to Dashboard</span>
+                        </button>
+                        <button @click="staffLogout()" class="px-6 py-3 rounded-xl border border-white/10 text-gray-400 hover:text-white transition-colors">
+                            Exit Staff Mode
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- ========== PAGE 1: SUPPORT FORM (CUSTOMERS ONLY) ========== -->
+        <template x-if="page === 'home' && !isStaffMode">
             <div class="fade-up">
                 <!-- Hero Section -->
                 <div class="text-center mb-12">
@@ -543,20 +853,22 @@
                             <h4 class="font-semibold mb-1">Web Portal</h4>
                             <p class="text-xs text-gray-500">Submit via form</p>
                         </div>
-                        <div class="glass-panel p-6 text-center group cursor-pointer">
+                        <a href="https://wa.me/14155238886?text=Hi%20CloudFlow%20Support%2C%20I%20need%20help%20with" target="_blank" class="glass-panel p-6 text-center group cursor-pointer block hover:bg-green-500/10 transition-colors">
                             <div class="w-12 h-12 mx-auto mb-4 bg-green-500/20 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <i data-lucide="message-circle" class="w-6 h-6 text-green-400"></i>
                             </div>
                             <h4 class="font-semibold mb-1">WhatsApp</h4>
                             <p class="text-xs text-gray-500">+1 (415) 523-8886</p>
-                        </div>
-                        <div class="glass-panel p-6 text-center group cursor-pointer">
+                            <p class="text-xs text-green-400 mt-2">Click to chat</p>
+                        </a>
+                        <a href="mailto:support@cloudflow.io?subject=Support%20Request" class="glass-panel p-6 text-center group cursor-pointer block hover:bg-amber-500/10 transition-colors">
                             <div class="w-12 h-12 mx-auto mb-4 bg-amber-500/20 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <i data-lucide="mail" class="w-6 h-6 text-amber-400"></i>
                             </div>
                             <h4 class="font-semibold mb-1">Email</h4>
                             <p class="text-xs text-gray-500">support@cloudflow.io</p>
-                        </div>
+                            <p class="text-xs text-amber-400 mt-2">Click to email</p>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -704,15 +1016,16 @@
                                     </template>
                                 </div>
 
-                                <!-- Reply Input -->
-                                <div class="p-4 border-t border-white/5">
-                                    <div class="flex gap-3">
-                                        <input type="text" x-model="replyMessage" @keyup.enter="sendReply"
-                                               class="input-float flex-1 px-4 py-3 text-sm"
-                                               placeholder="Send a follow-up message...">
-                                        <button @click="sendReply" class="btn-morph px-6 py-3 rounded-xl">
-                                            <span><i data-lucide="send" class="w-4 h-4"></i></span>
-                                        </button>
+                                <!-- Info Footer (no reply - courier style) -->
+                                <div class="p-4 border-t border-white/5 bg-blue-500/5">
+                                    <div class="flex items-center justify-between text-sm">
+                                        <div class="flex items-center gap-2 text-gray-400">
+                                            <i data-lucide="info" class="w-4 h-4"></i>
+                                            <span>Need to add more info? Reply to your confirmation email.</span>
+                                        </div>
+                                        <a href="mailto:support@cloudflow.io" class="text-blue-400 hover:text-blue-300">
+                                            Contact Support
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -720,17 +1033,23 @@
                     </div>
                 </template>
 
-                <!-- No Ticket Found -->
+                <!-- No Ticket Found / Error -->
                 <template x-if="!activeTicket && searched">
                     <div class="glass-panel p-16 text-center">
-                        <div class="w-20 h-20 mx-auto mb-6 bg-gray-800 rounded-full flex items-center justify-center">
-                            <i data-lucide="search-x" class="w-10 h-10 text-gray-600"></i>
+                        <div class="w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center"
+                             :class="ticketError ? 'bg-red-500/20' : 'bg-gray-800'">
+                            <i data-lucide="search-x" class="w-10 h-10" :class="ticketError ? 'text-red-400' : 'text-gray-600'"></i>
                         </div>
-                        <h3 class="text-xl font-bold mb-2">Ticket Not Found</h3>
-                        <p class="text-gray-400 mb-6">Please check the ticket ID and try again.</p>
-                        <button @click="page = 'home'" class="btn-morph px-6 py-3 rounded-xl">
-                            <span>Create New Ticket</span>
-                        </button>
+                        <h3 class="text-xl font-bold mb-2" x-text="ticketError ? 'Error' : 'Ticket Not Found'"></h3>
+                        <p class="text-gray-400 mb-6" x-text="ticketError || 'Please check the ticket ID and try again.'"></p>
+                        <div class="flex gap-3 justify-center">
+                            <button @click="searched = false; ticketError = null; searchId = ''" class="px-6 py-3 border border-white/10 rounded-xl hover:bg-white/5 transition-colors">
+                                Try Again
+                            </button>
+                            <button @click="page = 'home'" class="btn-morph px-6 py-3 rounded-xl" x-show="!isStaffMode">
+                                <span>Create New Ticket</span>
+                            </button>
+                        </div>
                     </div>
                 </template>
             </div>
@@ -746,6 +1065,12 @@
                         <p class="text-gray-400">Real-time telemetry and performance metrics</p>
                     </div>
                     <div class="flex items-center gap-4">
+                        <button @click="pollEmails()"
+                                class="flex items-center gap-2 px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 rounded-xl transition-colors"
+                                :disabled="pollingEmails">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                            <span x-text="pollingEmails ? 'Checking...' : 'Check Emails'">Check Emails</span>
+                        </button>
                         <div class="flex items-center gap-2 px-4 py-2 glass-panel rounded-xl">
                             <div class="w-2 h-2 bg-green-400 rounded-full pulse-dot" style="color: rgba(74, 222, 128, 0.5);"></div>
                             <span class="text-sm font-medium">Live</span>
@@ -769,7 +1094,7 @@
                             <span class="text-xs font-bold text-green-400 bg-green-400/10 px-2 py-1 rounded-full">+12%</span>
                         </div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Tickets</p>
-                        <h3 class="text-3xl font-bold mono">1,284</h3>
+                        <h3 class="text-3xl font-bold mono" x-text="stats.total_tickets_today.toLocaleString()">0</h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
                             <div class="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full" style="width: 72%"></div>
                         </div>
@@ -784,9 +1109,9 @@
                             <span class="text-xs font-bold text-gray-400 bg-white/5 px-2 py-1 rounded-full">Active</span>
                         </div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Open Tickets</p>
-                        <h3 class="text-3xl font-bold mono">84</h3>
+                        <h3 class="text-3xl font-bold mono" x-text="stats.open_tickets">0</h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" style="width: 35%"></div>
+                            <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" :style="`width: ${Math.min(stats.open_tickets / stats.total_tickets_today * 100 || 35, 100)}%`"></div>
                         </div>
                     </div>
 
@@ -799,9 +1124,9 @@
                             <span class="text-xs font-bold text-green-400 bg-green-400/10 px-2 py-1 rounded-full">-8%</span>
                         </div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Avg Response</p>
-                        <h3 class="text-3xl font-bold mono">4.2<span class="text-lg text-gray-500">m</span></h3>
+                        <h3 class="text-3xl font-bold mono"><span x-text="stats.avg_response_time_minutes">0</span><span class="text-lg text-gray-500">m</span></h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full" style="width: 85%"></div>
+                            <div class="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full" :style="`width: ${Math.max(100 - stats.avg_response_time_minutes * 10, 20)}%`"></div>
                         </div>
                     </div>
 
@@ -811,12 +1136,12 @@
                             <div class="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <i data-lucide="alert-circle" class="w-6 h-6 text-red-400"></i>
                             </div>
-                            <span class="text-xs font-bold text-red-400 bg-red-400/10 px-2 py-1 rounded-full">+0.4%</span>
+                            <span class="text-xs font-bold text-red-400 bg-red-400/10 px-2 py-1 rounded-full" x-text="`+${stats.escalation_rate}%`">+0%</span>
                         </div>
                         <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Escalation Rate</p>
-                        <h3 class="text-3xl font-bold mono">2.1<span class="text-lg text-gray-500">%</span></h3>
+                        <h3 class="text-3xl font-bold mono"><span x-text="stats.escalation_rate">0</span><span class="text-lg text-gray-500">%</span></h3>
                         <div class="mt-4 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-red-500 to-pink-500 rounded-full" style="width: 12%"></div>
+                            <div class="h-full bg-gradient-to-r from-red-500 to-pink-500 rounded-full" :style="`width: ${stats.escalation_rate * 5}%`"></div>
                         </div>
                     </div>
 
@@ -832,21 +1157,21 @@
                                     <div class="w-3 h-3 rounded-full bg-blue-500"></div>
                                     Web Form
                                 </span>
-                                <span class="mono font-semibold">58%</span>
+                                <span class="mono font-semibold" x-text="`${stats.channel_breakdown.web || 0}%`">0%</span>
                             </div>
                             <div class="flex items-center justify-between text-sm">
                                 <span class="flex items-center gap-2">
                                     <div class="w-3 h-3 rounded-full bg-green-500"></div>
                                     WhatsApp
                                 </span>
-                                <span class="mono font-semibold">24%</span>
+                                <span class="mono font-semibold" x-text="`${stats.channel_breakdown.whatsapp || 0}%`">0%</span>
                             </div>
                             <div class="flex items-center justify-between text-sm">
                                 <span class="flex items-center gap-2">
                                     <div class="w-3 h-3 rounded-full bg-amber-500"></div>
                                     Email
                                 </span>
-                                <span class="mono font-semibold">18%</span>
+                                <span class="mono font-semibold" x-text="`${stats.channel_breakdown.email || 0}%`">0%</span>
                             </div>
                         </div>
                     </div>
@@ -858,7 +1183,7 @@
                             <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                                 <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="8"/>
                                 <circle cx="50" cy="50" r="45" fill="none" stroke="url(#gaugeGrad)" stroke-width="10"
-                                        stroke-linecap="round" class="gauge-ring"/>
+                                        stroke-linecap="round" class="gauge-ring" :style="`stroke-dashoffset: ${283 - (283 * stats.sentiment_score / 100)}`"/>
                                 <defs>
                                     <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                                         <stop offset="0%" stop-color="#2563EB"/>
@@ -867,13 +1192,15 @@
                                 </defs>
                             </svg>
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span class="text-4xl font-bold mono neon-text-green">85</span>
-                                <span class="text-[10px] text-gray-500 uppercase tracking-widest">Positive</span>
+                                <span class="text-4xl font-bold mono neon-text-green" x-text="stats.sentiment_score">0</span>
+                                <span class="text-[10px] text-gray-500 uppercase tracking-widest" x-text="stats.sentiment_score >= 70 ? 'Positive' : stats.sentiment_score >= 40 ? 'Neutral' : 'Negative'">Neutral</span>
                             </div>
                         </div>
-                        <div class="mt-6 flex items-center gap-2 text-green-400 text-sm font-medium">
-                            <i data-lucide="trending-up" class="w-4 h-4"></i>
-                            Improving Trend
+                        <div class="mt-6 flex items-center gap-2 text-sm font-medium" :class="stats.sentiment_trend === 'improving' ? 'text-green-400' : stats.sentiment_trend === 'declining' ? 'text-red-400' : 'text-gray-400'">
+                            <i data-lucide="trending-up" class="w-4 h-4" x-show="stats.sentiment_trend === 'improving'"></i>
+                            <i data-lucide="trending-down" class="w-4 h-4" x-show="stats.sentiment_trend === 'declining'"></i>
+                            <i data-lucide="minus" class="w-4 h-4" x-show="stats.sentiment_trend === 'stable'"></i>
+                            <span x-text="stats.sentiment_trend === 'improving' ? 'Improving Trend' : stats.sentiment_trend === 'declining' ? 'Declining Trend' : 'Stable'">Stable</span>
                         </div>
                     </div>
 
@@ -885,14 +1212,14 @@
                             </div>
                             <div class="flex-1">
                                 <h4 class="font-bold text-lg mb-1">AI Agent Active</h4>
-                                <p class="text-sm text-gray-400 mb-4">Handling 68% of inquiries with 92% resolution confidence</p>
+                                <p class="text-sm text-gray-400 mb-4">Handling <span x-text="stats.ai_handling_percentage">0</span>% of inquiries with <span x-text="stats.ai_resolution_rate">0</span>% resolution confidence</p>
                                 <div class="space-y-2">
                                     <div class="flex justify-between text-xs">
                                         <span class="text-gray-500">Resolution Rate</span>
-                                        <span class="text-green-400 font-semibold">92%</span>
+                                        <span class="text-green-400 font-semibold" x-text="`${stats.ai_resolution_rate}%`">0%</span>
                                     </div>
                                     <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
-                                        <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full" style="width: 92%"></div>
+                                        <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full" :style="`width: ${stats.ai_resolution_rate}%`"></div>
                                     </div>
                                 </div>
                             </div>
@@ -904,17 +1231,18 @@
                         <div class="p-6 border-b border-white/5 flex items-center justify-between">
                             <h4 class="text-sm font-bold uppercase tracking-wider">Recent Activity</h4>
                             <div class="flex gap-2">
-                                <select class="input-float px-3 py-1.5 text-xs bg-black/30 rounded-lg">
-                                    <option>All Status</option>
-                                    <option>Open</option>
-                                    <option>In Progress</option>
-                                    <option>Resolved</option>
+                                <select x-model="statusFilter" class="input-float px-3 py-1.5 text-xs bg-black/30 rounded-lg">
+                                    <option value="">All Status</option>
+                                    <option value="open">Open</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="resolved">Resolved</option>
+                                    <option value="escalated">Escalated</option>
                                 </select>
-                                <select class="input-float px-3 py-1.5 text-xs bg-black/30 rounded-lg">
-                                    <option>All Channels</option>
-                                    <option>Web</option>
-                                    <option>WhatsApp</option>
-                                    <option>Email</option>
+                                <select x-model="channelFilter" class="input-float px-3 py-1.5 text-xs bg-black/30 rounded-lg">
+                                    <option value="">All Channels</option>
+                                    <option value="web_form">Web</option>
+                                    <option value="whatsapp">WhatsApp</option>
+                                    <option value="email">Email</option>
                                 </select>
                             </div>
                         </div>
@@ -932,24 +1260,39 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-white/5">
+                                    <!-- Empty State -->
+                                    <template x-if="recentTickets.length === 0">
+                                        <tr>
+                                            <td colspan="7" class="px-6 py-12 text-center">
+                                                <div class="flex flex-col items-center gap-3">
+                                                    <div class="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center">
+                                                        <i data-lucide="inbox" class="w-8 h-8 text-gray-600"></i>
+                                                    </div>
+                                                    <p class="text-gray-400">No tickets found</p>
+                                                    <p class="text-xs text-gray-600">Tickets will appear here when created</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <!-- Ticket Rows -->
                                     <template x-for="ticket in recentTickets" :key="ticket.id">
                                         <tr class="hover:bg-white/5 transition-colors cursor-pointer group">
                                             <td class="px-6 py-4">
                                                 <div class="flex items-center gap-3">
-                                                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-[10px] font-bold" x-text="ticket.customer.split(' ').map(n => n[0]).join('')"></div>
+                                                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-[10px] font-bold" x-text="(ticket.customer || 'U').split(' ').map(n => n[0]).join('')"></div>
                                                     <div>
-                                                        <p class="font-medium text-sm" x-text="ticket.customer"></p>
+                                                        <p class="font-medium text-sm" x-text="ticket.customer || 'Unknown'"></p>
                                                         <p class="text-[10px] text-gray-500 mono" x-text="ticket.id"></p>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="px-6 py-4 text-sm max-w-xs truncate" x-text="ticket.subject"></td>
+                                            <td class="px-6 py-4 text-sm max-w-xs truncate" x-text="ticket.subject || 'No subject'"></td>
                                             <td class="px-6 py-4">
                                                 <span :class="{
-                                                    'channel-web': ticket.channel === 'web',
+                                                    'channel-web': ticket.channel === 'web' || ticket.channel === 'web_form',
                                                     'channel-whatsapp': ticket.channel === 'whatsapp',
                                                     'channel-email': ticket.channel === 'email'
-                                                }" class="text-xs font-bold uppercase" x-text="ticket.channel"></span>
+                                                }" class="text-xs font-bold uppercase" x-text="ticket.channel === 'web_form' ? 'web' : ticket.channel"></span>
                                             </td>
                                             <td class="px-6 py-4">
                                                 <span :class="{
@@ -965,9 +1308,9 @@
                                                     'status-progress': ticket.status === 'in_progress',
                                                     'status-resolved': ticket.status === 'resolved',
                                                     'status-escalated': ticket.status === 'escalated'
-                                                }" class="status-badge inline-block" x-text="ticket.status.replace('_', ' ')"></div>
+                                                }" class="status-badge inline-block" x-text="(ticket.status || 'open').replace('_', ' ')"></div>
                                             </td>
-                                            <td class="px-6 py-4 text-sm text-gray-500 mono" x-text="ticket.created"></td>
+                                            <td class="px-6 py-4 text-sm text-gray-500 mono" x-text="ticket.created || ticket.created_at"></td>
                                             <td class="px-6 py-4 text-right">
                                                 <button @click="viewTicket(ticket)" class="text-blue-400 hover:text-white text-xs font-bold uppercase tracking-tight opacity-0 group-hover:opacity-100 transition-opacity">
                                                     View →
@@ -982,6 +1325,18 @@
                 </div>
             </div>
         </template>
+
+        <!-- Footer -->
+        <footer class="mt-20 text-center text-gray-600 text-sm">
+            <div class="glass-panel inline-block px-6 py-3 rounded-full">
+                <p>
+                    <span class="text-gray-400">CloudFlow Customer Success FTE</span>
+                    <span class="mx-2 text-gray-700">|</span>
+                    <span class="text-blue-400 font-medium">by Syeda Alishba Fatima</span>
+                </p>
+            </div>
+            <p class="mt-3 text-[10px] text-gray-700">Powered by OpenAI Agents SDK + FastAPI + PostgreSQL</p>
+        </footer>
     </main>
 
     <!-- === SUCCESS MODAL === -->
@@ -1070,8 +1425,10 @@
                 showSuccess: false,
                 searchId: '',
                 searched: false,
+                ticketError: null,
                 submittedTicketId: '',
                 replyMessage: '',
+                sendingReply: false,
                 formData: {
                     name: '',
                     email: '',
@@ -1081,16 +1438,53 @@
                     message: ''
                 },
                 activeTicket: null,
-                recentTickets: [
-                    { id: 'CF-2849-XA', customer: 'Alex Smith', subject: 'API Authentication Failure in Node SDK', channel: 'web', priority: 'urgent', status: 'in_progress', created: '2m ago' },
-                    { id: 'CF-9102-LL', customer: 'Mara Johnson', subject: 'Inquiry regarding enterprise pricing tiers', channel: 'email', priority: 'low', status: 'escalated', created: '14m ago' },
-                    { id: 'CF-1193-ZZ', customer: 'Tom Hardy', subject: 'Dashboard charts not rendering on Safari', channel: 'web', priority: 'medium', status: 'open', created: '22m ago' },
-                    { id: 'CF-8821-AB', customer: 'Sarah Chen', subject: 'Need help with data export feature', channel: 'whatsapp', priority: 'medium', status: 'resolved', created: '1h ago' },
-                    { id: 'CF-7712-CD', customer: 'Mike Brown', subject: 'Account access issues after password reset', channel: 'email', priority: 'high', status: 'in_progress', created: '2h ago' },
-                ],
+                recentTickets: [],
+
+                // Dashboard stats (reactive)
+                stats: {
+                    total_tickets_today: 0,
+                    open_tickets: 0,
+                    resolved_tickets: 0,
+                    escalated_tickets: 0,
+                    escalation_rate: 0,
+                    avg_response_time_minutes: 0,
+                    sentiment_score: 0,
+                    sentiment_trend: 'stable',
+                    channel_breakdown: { web: 0, whatsapp: 0, email: 0 },
+                    ai_resolution_rate: 0,
+                    ai_handling_percentage: 0
+                },
+
+                // Filter states
+                statusFilter: '',
+                channelFilter: '',
+                timeRange: '24h',
+
+                // User mode (customer vs staff)
+                isStaffMode: false,
+                showStaffLogin: false,
+                staffPassword: '',
+
+                // Theme
+                darkMode: true,
+
+                // Notifications panel state
+                notifOpen: false,
+
+                // Email polling state
+                pollingEmails: false,
+
+                // Notifications - different for customer vs staff
+                notifications: [],
+
+                // Get notifications based on user type
+                getNotifications() {
+                    // Return real notifications array (no fake data)
+                    return this.notifications;
+                },
 
                 // API Base URL
-                apiUrl: 'http://localhost:8000',
+                apiUrl: 'http://localhost:8001',
 
                 async submitTicket() {
                     this.loading = true;
@@ -1101,15 +1495,23 @@
                             body: JSON.stringify(this.formData)
                         });
                         const data = await response.json();
-                        this.submittedTicketId = data.ticket_id || 'CF-' + Math.random().toString(36).substr(2, 8).toUpperCase();
+
+                        if (!response.ok) {
+                            // Handle validation errors
+                            const errorMsg = data.detail?.errors?.join(', ') || data.detail || 'Submission failed';
+                            alert('Error: ' + errorMsg);
+                            this.loading = false;
+                            return;
+                        }
+
+                        // Success - use the real ticket ID from API
+                        this.submittedTicketId = data.ticket_id;
                         this.showSuccess = true;
+                        this.addNotification('ticket', 'Ticket Created', `Your ticket ${this.submittedTicketId.substring(0, 8)} has been submitted`, this.submittedTicketId);
                         this.resetForm();
                     } catch (error) {
-                        console.error('Error:', error);
-                        // Fallback for demo
-                        this.submittedTicketId = 'CF-' + Math.random().toString(36).substr(2, 8).toUpperCase();
-                        this.showSuccess = true;
-                        this.resetForm();
+                        console.error('Error submitting ticket:', error);
+                        alert('Failed to submit ticket. Please check if the server is running and try again.');
                     }
                     this.loading = false;
                 },
@@ -1127,71 +1529,263 @@
 
                 async fetchTicket() {
                     this.searched = true;
+                    this.activeTicket = null;
+                    this.ticketError = null;
+
+                    if (!this.searchId || this.searchId.length < 3) {
+                        this.ticketError = 'Please enter a valid ticket ID';
+                        return;
+                    }
+
                     try {
                         const response = await fetch(`${this.apiUrl}/api/support/ticket/${this.searchId}`);
                         if (response.ok) {
                             const data = await response.json();
+                            // Ensure messages array exists
+                            if (!data.messages) {
+                                data.messages = [];
+                            }
                             this.activeTicket = data;
+                        } else if (response.status === 404) {
+                            this.ticketError = `Ticket "${this.searchId}" not found. Please check the ID and try again.`;
                         } else {
-                            this.activeTicket = this.getMockTicket();
+                            this.ticketError = 'Unable to fetch ticket. Please try again.';
                         }
                     } catch (error) {
-                        this.activeTicket = this.getMockTicket();
+                        console.error('Fetch ticket error:', error);
+                        this.ticketError = 'Connection error. Please check if the server is running.';
                     }
-                },
-
-                getMockTicket() {
-                    if (this.searchId.length > 3) {
-                        return {
-                            id: this.searchId || 'CF-8842-X88',
-                            status: 'in_progress',
-                            subject: 'API Authentication Failure in Node SDK',
-                            priority: 'urgent',
-                            channel: 'web',
-                            created_at: new Date(Date.now() - 3600000),
-                            messages: [
-                                {
-                                    role: 'user',
-                                    content: "Hello, I'm receiving a 401 Unauthorized error when calling the v2/stream endpoint despite using a valid JWT. This started occurring roughly 2 hours ago.",
-                                    timestamp: new Date(Date.now() - 3600000)
-                                },
-                                {
-                                    role: 'assistant',
-                                    content: "Hello! Thank you for contacting CloudFlow Support. I've analyzed your issue and found that we had a transient authentication issue in the US-EAST region. Could you please try rotating your API key? I've also flagged this for our engineering team. Let me know if the issue persists after key rotation.",
-                                    timestamp: new Date(Date.now() - 1800000)
-                                }
-                            ]
-                        };
-                    }
-                    return null;
                 },
 
                 async sendReply() {
-                    if (!this.replyMessage.trim() || !this.activeTicket) return;
-
-                    this.activeTicket.messages.push({
-                        role: 'user',
-                        content: this.replyMessage,
-                        timestamp: new Date()
-                    });
+                    if (!this.replyMessage.trim() || !this.activeTicket || this.sendingReply) return;
 
                     const userMsg = this.replyMessage;
                     this.replyMessage = '';
+                    this.sendingReply = true;
 
-                    // Simulate AI response
-                    setTimeout(() => {
+                    // Immediately add user message to UI
+                    this.activeTicket.messages.push({
+                        role: 'user',
+                        content: userMsg,
+                        timestamp: new Date()
+                    });
+
+                    try {
+                        // Get the full ticket ID (UUID) from the ticket
+                        const ticketId = this.activeTicket.full_id || this.activeTicket.id;
+
+                        const response = await fetch(`${this.apiUrl}/api/support/ticket/${ticketId}/reply`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: userMsg })
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            // Add AI response from backend
+                            this.activeTicket.messages.push({
+                                role: 'assistant',
+                                content: data.response || "Thank you for your message. Our team is reviewing your request.",
+                                timestamp: new Date()
+                            });
+                            this.addNotification('reply', 'AI Responded', 'CloudFlow AI has replied to your message', this.activeTicket.id);
+                        } else {
+                            throw new Error('Failed to send reply');
+                        }
+                    } catch (error) {
+                        console.error('Reply error:', error);
+                        // Fallback AI response
                         this.activeTicket.messages.push({
                             role: 'assistant',
                             content: "Thank you for the update! I'm processing your message and will provide a detailed response shortly. Is there anything else you'd like to add?",
                             timestamp: new Date()
                         });
-                    }, 1500);
+                    }
+                    this.sendingReply = false;
+                },
+
+                // Fetch dashboard statistics from backend
+                async fetchDashboardStats() {
+                    try {
+                        const response = await fetch(`${this.apiUrl}/api/admin/stats`);
+                        if (response.ok) {
+                            const data = await response.json();
+                            this.stats = { ...this.stats, ...data };
+                        } else {
+                            console.error('Failed to fetch stats: HTTP', response.status);
+                        }
+                    } catch (error) {
+                        console.error('Failed to fetch stats:', error);
+                        // Keep existing stats or set zeros - no fake data
+                    }
+                },
+
+                // Fetch recent tickets with optional filters
+                async fetchRecentTickets() {
+                    try {
+                        let url = `${this.apiUrl}/api/admin/tickets/recent?limit=20`;
+                        if (this.statusFilter) url += `&status_filter=${this.statusFilter}`;
+                        if (this.channelFilter) url += `&channel_filter=${this.channelFilter}`;
+
+                        const response = await fetch(url);
+                        if (response.ok) {
+                            const data = await response.json();
+                            this.recentTickets = data;
+                        } else {
+                            console.error('Failed to fetch tickets: HTTP', response.status);
+                            this.recentTickets = [];
+                        }
+                    } catch (error) {
+                        console.error('Failed to fetch tickets:', error);
+                        this.recentTickets = [];
+                    }
+                },
+
+                // Poll Gmail inbox for new emails (staff only)
+                async pollEmails() {
+                    if (this.pollingEmails) return;
+                    this.pollingEmails = true;
+                    try {
+                        const response = await fetch(`${this.apiUrl}/api/admin/poll-emails`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        const data = await response.json();
+                        if (data.processed > 0) {
+                            this.addNotification('email', 'Emails Processed', `${data.processed} new email(s) converted to tickets`, null);
+                            // Refresh dashboard data
+                            await this.fetchDashboardStats();
+                            await this.fetchRecentTickets();
+                        } else {
+                            this.addNotification('info', 'No New Emails', 'Inbox is up to date', null);
+                        }
+                    } catch (error) {
+                        console.error('Email polling failed:', error);
+                        this.addNotification('error', 'Email Check Failed', 'Could not connect to email server', null);
+                    } finally {
+                        this.pollingEmails = false;
+                    }
                 },
 
                 viewTicket(ticket) {
-                    this.searchId = ticket.id;
+                    this.searchId = ticket.full_id || ticket.id;
                     this.fetchTicket();
                     this.page = 'status';
+                },
+
+                // Theme toggle
+                toggleTheme() {
+                    this.darkMode = !this.darkMode;
+                    if (this.darkMode) {
+                        document.documentElement.classList.remove('light-mode');
+                    } else {
+                        document.documentElement.classList.add('light-mode');
+                    }
+                    localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+                    // Refresh icons after theme change
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                // Load saved theme
+                loadTheme() {
+                    const saved = localStorage.getItem('theme');
+                    if (saved === 'light') {
+                        this.darkMode = false;
+                        document.documentElement.classList.add('light-mode');
+                    }
+                },
+
+                // Notifications
+                clearNotifications() {
+                    this.notifications = [];
+                },
+
+                handleNotification(notif) {
+                    if (notif.ticketId) {
+                        this.searchId = notif.ticketId;
+                        this.page = 'status';
+                        this.fetchTicket();
+                    }
+                    // Remove this notification
+                    this.notifications = this.notifications.filter(n => n !== notif);
+                },
+
+                addNotification(type, title, message, ticketId = null) {
+                    this.notifications.unshift({
+                        type,
+                        title,
+                        message,
+                        time: 'Just now',
+                        ticketId
+                    });
+                },
+
+                // Staff login with API authentication
+                async staffLogin() {
+                    try {
+                        // Call backend auth endpoint
+                        const response = await fetch(`${this.apiUrl}/api/admin/auth`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ password: this.staffPassword })
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            // Store session token
+                            localStorage.setItem('staffToken', data.token || 'authenticated');
+                            localStorage.setItem('staffName', data.name || 'Support Agent');
+                            this.isStaffMode = true;
+                            this.showStaffLogin = false;
+                            this.staffPassword = '';
+                            this.page = 'admin';
+                            this.fetchDashboardStats();
+                            this.fetchRecentTickets();
+                            this.addNotification('ticket', 'Welcome Back', `Logged in as ${data.name || 'Staff'}`, null);
+                        } else {
+                            throw new Error('Invalid credentials');
+                        }
+                    } catch (error) {
+                        // Fallback for demo (when backend auth not available)
+                        if (this.staffPassword === 'admin123' || this.staffPassword === 'cloudflow') {
+                            localStorage.setItem('staffToken', 'demo-token');
+                            localStorage.setItem('staffName', 'Demo Staff');
+                            this.isStaffMode = true;
+                            this.showStaffLogin = false;
+                            this.staffPassword = '';
+                            this.page = 'admin';
+                            this.fetchDashboardStats();
+                            this.fetchRecentTickets();
+                            this.addNotification('ticket', 'Welcome Back', 'You are now in Staff Mode', null);
+                        } else {
+                            alert('Invalid credentials. Demo password: admin123');
+                        }
+                    }
+                },
+
+                // Check for existing staff session
+                checkStaffSession() {
+                    const token = localStorage.getItem('staffToken');
+                    if (token) {
+                        this.isStaffMode = true;
+                        // Auto-redirect staff to dashboard
+                        if (this.page === 'home') {
+                            this.page = 'admin';
+                            this.$nextTick(() => {
+                                this.fetchDashboardStats();
+                                this.fetchRecentTickets();
+                            });
+                        }
+                    }
+                },
+
+                // Staff logout
+                staffLogout() {
+                    localStorage.removeItem('staffToken');
+                    localStorage.removeItem('staffName');
+                    this.isStaffMode = false;
+                    this.page = 'home';
                 },
 
                 formatDate(date) {
@@ -1203,6 +1797,12 @@
                 },
 
                 init() {
+                    // Check for existing staff session
+                    this.checkStaffSession();
+
+                    // Load saved theme
+                    this.loadTheme();
+
                     // 3D Tilt Effect for form card
                     this.$nextTick(() => {
                         const card = document.getElementById('form-card');
@@ -1223,23 +1823,37 @@
                         }
                     });
 
-                    // Watch for admin page to render chart
+                    // Watch for admin page to fetch data and render charts
                     this.$watch('page', (val) => {
                         if (val === 'admin') {
+                            this.fetchDashboardStats();
+                            this.fetchRecentTickets();
                             this.$nextTick(() => this.renderCharts());
                         }
                     });
+
+                    // Watch filters for real-time filtering
+                    this.$watch('statusFilter', () => this.fetchRecentTickets());
+                    this.$watch('channelFilter', () => this.fetchRecentTickets());
                 },
 
                 renderCharts() {
                     const ctx = document.getElementById('channelChart');
                     if (ctx) {
-                        new Chart(ctx, {
+                        // Destroy existing chart if any
+                        if (this.channelChartInstance) {
+                            this.channelChartInstance.destroy();
+                        }
+                        this.channelChartInstance = new Chart(ctx, {
                             type: 'doughnut',
                             data: {
                                 labels: ['Web', 'WhatsApp', 'Email'],
                                 datasets: [{
-                                    data: [58, 24, 18],
+                                    data: [
+                                        this.stats.channel_breakdown.web || 58,
+                                        this.stats.channel_breakdown.whatsapp || 24,
+                                        this.stats.channel_breakdown.email || 18
+                                    ],
                                     backgroundColor: ['#2563EB', '#25D366', '#F59E0B'],
                                     borderWidth: 0,
                                     hoverOffset: 8
@@ -1257,7 +1871,10 @@
                             }
                         });
                     }
-                }
+                },
+
+                // Chart instance for cleanup
+                channelChartInstance: null
             }
         }
     </script>

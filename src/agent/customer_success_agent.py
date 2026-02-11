@@ -4,14 +4,20 @@ T041: Main agent implementation with system prompt and tools.
 """
 
 import logging
+import os
 from typing import Any, Dict, List, Optional
 from uuid import UUID
+
+from src.config import settings
+
+# Set OpenAI API key before importing agents SDK
+if settings.openai_api_key:
+    os.environ["OPENAI_API_KEY"] = settings.openai_api_key
 
 from agents import Agent, Runner
 
 from src.agent.prompts import SYSTEM_PROMPT, get_channel_instruction
 from src.agent.tools import ALL_TOOLS
-from src.config import settings
 
 logger = logging.getLogger(__name__)
 

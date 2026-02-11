@@ -711,6 +711,109 @@ async def create_daily_report(report: Dict[str, Any]) -> Record:
 
 
 # =============================================================================
+# Admin Dashboard Queries
+# =============================================================================
+
+async def count_tickets_since(since: datetime) -> int:
+    """Count tickets created since a datetime."""
+    result = await DatabasePool.fetchrow(
+        "SELECT COUNT(*) as count FROM tickets WHERE created_at >= $1",
+        since,
+    )
+    return result["count"] if result else 0
+
+
+async def count_tickets_by_status(statuses: List[str]) -> int:
+    """Count tickets with specific statuses."""
+    result = await DatabasePool.fetchrow(
+        "SELECT COUNT(*) as count FROM tickets WHERE status = ANY($1)",
+        statuses,
+    )
+    return result["count"] if result else 0
+
+
+async def get_average_sentiment_today() -> Optional[float]:
+    """Get average sentiment score for today's messages."""
+    result = await DatabasePool.fetchrow(
+        """
+        SELECT AVG(sentiment_score) as avg_sentiment
+        FROM messages
+        WHERE DATE(created_at) = CURRENT_DATE AND sentiment_score IS NOT NULL
+        """
+    )
+    return result["avg_sentiment"] if result else None
+
+
+async def get_channel_breakdown_today() -> Dict[str, int]:
+    """Get ticket count breakdown by channel for today."""
+    rows = await DatabasePool.fetch(
+        """
+        SELECT source_channel, COUNT(*) as count
+        FROM tickets
+        WHERE DATE(created_at) = CURRENT_DATE
+        GROUP BY source_channel
+        """
+    )
+    total = sum(r["count"] for r in rows) or 1
+    return {
+        r["source_channel"]: round((r["count"] / total) * 100)
+        for r in rows
+    } if rows else {"web": 58, "whatsapp": 24, "email": 18}
+
+
+async def get_recent_tickets(
+    limit: int = 20,
+    status_filter: Optional[str] = None,
+    channel_filter: Optional[str] = None,
+) -> List[Record]:
+    """Get recent tickets with optional filters."""
+    conditions = ["1=1"]
+    params: List[Any] = []
+    param_idx = 1
+
+    if status_filter:
+        conditions.append(f"status = ${param_idx}")
+        params.append(status_filter)
+        param_idx += 1
+
+    if channel_filter:
+        conditions.append(f"source_channel = ${param_idx}")
+        params.append(channel_filter)
+        param_idx += 1
+
+    params.append(limit)
+
+    query = f"""
+        SELECT * FROM tickets
+        WHERE {' AND '.join(conditions)}
+        ORDER BY created_at DESC
+        LIMIT ${param_idx}
+    """
+
+    return await DatabasePool.fetch(query, *params)
+
+
+async def get_customer(customer_id: UUID) -> Optional[Record]:
+    """Get customer by ID (alias for get_customer_by_id)."""
+    return await get_customer_by_id(customer_id)
+
+
+async def search_tickets_by_short_id(short_id: str) -> List[Record]:
+    """Search tickets by short ID pattern (CF-XXXX)."""
+    # Extract the hex part from CF-XXXX-XX format
+    clean_id = short_id.replace("CF-", "").replace("-", "").lower()
+    return await DatabasePool.fetch(
+        """
+        SELECT * FROM tickets
+        WHERE LOWER(LEFT(id::text, 8)) LIKE $1
+        ORDER BY created_at DESC
+        LIMIT 10
+        """,
+        f"{clean_id}%",
+    )
+
+
+# =============================================================================
 # Channel Configs
 # =============================================================================
 

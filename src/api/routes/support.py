@@ -9,11 +9,11 @@ Implements FR-010 (ticket-first workflow) and FR-013 (ticket status checking).
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
+from pydantic import BaseModel
 
 from src.channels.webform_handler import create_ticket_from_form, validate_form_data
-from src.kafka.producer import KafkaProducer
-from src.kafka.topics import WEBFORM_INBOUND
+from src.queue.email_queue import queue_email
 from src.schemas.ticket import (
     SupportFormSubmission,
     TicketCreatedResponse,
@@ -23,6 +23,11 @@ from src.services import ticket_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+class ReplyRequest(BaseModel):
+    """Request model for ticket reply."""
+    message: str
 
 
 @router.post(
@@ -39,6 +44,7 @@ router = APIRouter()
 async def submit_support_form(
     submission: SupportFormSubmission,
     request: Request,
+    background_tasks: BackgroundTasks,
 ):
     """
     Submit a support request via web form.
@@ -81,30 +87,37 @@ async def submit_support_form(
         # Create ticket (steps 2-4)
         ticket = await create_ticket_from_form(form_data)
 
-        # Queue for async processing (step 5)
-        try:
-            producer = KafkaProducer()
-            await producer.send_and_wait(
-                WEBFORM_INBOUND,
-                {
-                    "ticket_id": str(ticket.id),
-                    "customer_id": str(ticket.customer_id),
-                    "email": submission.email,
-                    "name": submission.name,
-                    "content": submission.message,
-                    "subject": submission.subject,
-                    "category": submission.category,
-                    "priority": submission.priority or "medium",
-                    "channel": "web_form",
-                },
-            )
-        except Exception as e:
-            # Log but don't fail - ticket is already created
-            logger.warning(f"Failed to queue message for processing: {e}")
-
         logger.info(f"Support form submitted, ticket: {ticket.id}")
 
-        # Return response (step 6)
+        # Queue confirmation email via Redis (non-blocking)
+        short_id = str(ticket.id)[:8].upper()
+        email_body = f"""Hi {submission.name or 'Valued Customer'},
+
+Thank you for contacting CloudFlow Support!
+
+Your ticket has been created successfully.
+
+TICKET ID: CF-{short_id}
+Subject: {submission.subject or 'Support Request'}
+Status: Open
+
+We'll respond to your inquiry shortly.
+
+Best regards,
+CloudFlow Support Team
+"""
+        try:
+            await queue_email(
+                to_email=submission.email,
+                subject=f"Ticket Received - CF-{short_id}",
+                body=email_body,
+                ticket_id=str(ticket.id),
+            )
+        except Exception as e:
+            # Redis not available - log but don't fail
+            logger.warning(f"Could not queue email (Redis unavailable): {e}")
+
+        # Return response immediately
         return TicketCreatedResponse(
             success=True,
             ticket_id=ticket.id,
@@ -135,11 +148,15 @@ async def submit_support_form(
         404: {"description": "Ticket not found"},
     },
 )
-async def get_ticket_status(ticket_id: UUID):
+async def get_ticket_status(ticket_id: str):
     """
     Get ticket status and conversation history.
 
     Per FR-013: Customers can check ticket status and see conversation history.
+
+    Accepts either:
+    - Full UUID: "550e8400-e29b-41d4-a716-446655440000"
+    - Short ID: "CF-5W28R8SQ" (first 8 chars of UUID)
 
     Returns:
     - Current ticket status
@@ -147,8 +164,23 @@ async def get_ticket_status(ticket_id: UUID):
     - Resolution notes (if resolved)
     - Satisfaction score (if rated)
     """
+    from src.database import queries
+
     try:
-        ticket = await ticket_service.get_ticket_detail(ticket_id)
+        ticket = None
+
+        # Try to parse as UUID first
+        try:
+            uuid_id = UUID(ticket_id)
+            ticket = await ticket_service.get_ticket_detail(uuid_id)
+        except ValueError:
+            # Not a UUID, try short ID search (CF-XXXX format)
+            if ticket_id.upper().startswith("CF-"):
+                # Search by short ID pattern
+                short_id = ticket_id.upper().replace("CF-", "")
+                tickets = await queries.search_tickets_by_short_id(short_id)
+                if tickets:
+                    ticket = await ticket_service.get_ticket_detail(tickets[0]["id"])
 
         if not ticket:
             raise HTTPException(
@@ -165,6 +197,90 @@ async def get_ticket_status(ticket_id: UUID):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve ticket details",
+        )
+
+
+@router.post(
+    "/ticket/{ticket_id}/reply",
+    summary="Send a follow-up message on a ticket",
+    responses={
+        200: {"description": "Reply sent successfully"},
+        404: {"description": "Ticket not found"},
+    },
+)
+async def reply_to_ticket(ticket_id: UUID, reply: ReplyRequest):
+    """
+    Send a follow-up message on an existing ticket.
+
+    This allows customers to continue the conversation.
+    """
+    try:
+        from src.database import queries
+
+        # Get ticket
+        ticket = await queries.get_ticket_by_id(ticket_id)
+        if not ticket:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Ticket {ticket_id} not found",
+            )
+
+        # Get conversation
+        conversation_id = ticket["conversation_id"]
+        if not conversation_id:
+            # Create conversation if missing
+            conversation = await queries.create_conversation(
+                customer_id=ticket["customer_id"],
+                channel="web_form",
+            )
+            conversation_id = conversation["id"]
+
+        # Store customer message
+        await queries.create_message(
+            conversation_id=conversation_id,
+            role="user",
+            content=reply.message,
+            channel="web_form",
+            direction="inbound",
+        )
+
+        # Generate AI response (simplified - would normally go through agent)
+        try:
+            from src.agent.customer_success_agent import CustomerSuccessAgent
+
+            agent = CustomerSuccessAgent()
+            ai_response = await agent.run(
+                message=reply.message,
+                customer_id=str(ticket["customer_id"]),
+                ticket_id=str(ticket_id),
+                channel="web_form",
+            )
+        except Exception as e:
+            logger.error(f"AI agent failed: {e}")
+            ai_response = "Thank you for your message. Our team is reviewing your request and will respond shortly."
+
+        # Store AI response
+        await queries.create_message(
+            conversation_id=conversation_id,
+            role="assistant",
+            content=ai_response,
+            channel="web_form",
+            direction="outbound",
+        )
+
+        return {
+            "success": True,
+            "message": "Reply sent",
+            "response": ai_response,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to reply to ticket {ticket_id}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to send reply",
         )
 
 

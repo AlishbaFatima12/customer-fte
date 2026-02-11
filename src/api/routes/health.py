@@ -4,15 +4,24 @@ GET /health - Basic health check
 GET /health/ready - Readiness probe checking all dependencies
 """
 
+import time
+
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
 
 from src.database.connection import DatabasePool
 from src.kafka.producer import KafkaProducer
 from src.schemas.report import DependencyStatus, HealthResponse, HealthStatus
-from src.api.main import get_uptime_seconds
 
 router = APIRouter()
+
+# Track startup time locally to avoid circular import
+_startup_time = time.time()
+
+
+def get_uptime_seconds() -> int:
+    """Get application uptime in seconds."""
+    return int(time.time() - _startup_time)
 
 
 @router.get(

@@ -276,60 +276,278 @@ class GmailHandler(BaseChannelHandler):
         # For now, we'll trust the request if it comes from known sources
         return True
 
-    async def poll_inbox(
+    async def poll_inbox_imap(
         self,
         max_results: int = 10,
-        label: str = "INBOX",
     ) -> List[Dict[str, Any]]:
         """
-        Poll Gmail inbox for new messages.
+        Poll Gmail inbox via IMAP for new unread messages.
 
         Args:
             max_results: Maximum messages to fetch
-            label: Gmail label to query
 
         Returns:
             List of parsed email messages
         """
+        import imaplib
+        import email
+        from email.header import decode_header
+
         try:
-            service = await self._get_service()
-            if not service:
+            if not settings.gmail_email or not settings.gmail_app_password:
+                logger.error("Gmail IMAP credentials not configured")
                 return []
 
-            # List messages
-            results = service.users().messages().list(
-                userId="me",
-                labelIds=[label],
-                maxResults=max_results,
-                q="is:unread",
-            ).execute()
+            # Connect to Gmail IMAP
+            imap = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+            imap.login(settings.gmail_email, settings.gmail_app_password)
+            imap.select("INBOX")
 
-            messages = results.get("messages", [])
+            # Search for unread emails
+            status, messages = imap.search(None, "UNSEEN")
+            if status != "OK":
+                return []
+
+            email_ids = messages[0].split()[-max_results:]  # Get last N unread
             parsed_messages = []
 
-            for msg_ref in messages:
-                # Get full message
-                msg = service.users().messages().get(
-                    userId="me",
-                    id=msg_ref["id"],
-                    format="full",
-                ).execute()
+            for email_id in email_ids:
+                # Fetch the email
+                status, msg_data = imap.fetch(email_id, "(RFC822)")
+                if status != "OK":
+                    continue
 
-                parsed = await self.parse_message(msg)
-                parsed_messages.append(parsed)
+                # Parse email
+                raw_email = msg_data[0][1]
+                msg = email.message_from_bytes(raw_email)
+
+                # Extract sender
+                from_header = msg.get("From", "")
+                sender_email = from_header
+                sender_name = None
+                if "<" in from_header:
+                    sender_name = from_header.split("<")[0].strip().strip('"')
+                    sender_email = from_header.split("<")[1].split(">")[0]
+
+                # Extract subject
+                subject = msg.get("Subject", "No Subject")
+                if subject:
+                    decoded = decode_header(subject)
+                    subject = decoded[0][0]
+                    if isinstance(subject, bytes):
+                        subject = subject.decode(decoded[0][1] or "utf-8")
+
+                # Extract body
+                body = ""
+                if msg.is_multipart():
+                    for part in msg.walk():
+                        if part.get_content_type() == "text/plain":
+                            body = part.get_payload(decode=True).decode("utf-8", errors="ignore")
+                            break
+                else:
+                    body = msg.get_payload(decode=True).decode("utf-8", errors="ignore")
+
+                parsed_messages.append({
+                    "content": body.strip(),
+                    "sender_id": sender_email.lower(),
+                    "email": sender_email.lower(),
+                    "name": sender_name,
+                    "subject": subject,
+                    "message_id": msg.get("Message-ID"),
+                    "metadata": {"source": "gmail_imap"},
+                })
 
                 # Mark as read
-                service.users().messages().modify(
-                    userId="me",
-                    id=msg_ref["id"],
-                    body={"removeLabelIds": ["UNREAD"]},
-                ).execute()
+                imap.store(email_id, "+FLAGS", "\\Seen")
 
+            imap.close()
+            imap.logout()
+
+            logger.info(f"Polled {len(parsed_messages)} new emails via IMAP")
             return parsed_messages
 
         except Exception as e:
-            logger.error(f"Failed to poll inbox: {e}")
+            logger.error(f"Failed to poll inbox via IMAP: {e}")
             return []
+
+    def _is_support_request(self, email_data: Dict[str, Any]) -> bool:
+        """
+        STRICT filter for support emails. Only process emails that are
+        clearly from real customers asking about CloudFlow.
+
+        Returns True only if this is a legitimate customer support request.
+        """
+        sender_email = email_data.get("email", "").lower()
+        subject = email_data.get("subject", "").lower()
+        content = email_data.get("content", "").lower()
+
+        # === BLOCK LIST: Always skip these ===
+        # Major companies and automated senders
+        blocked_domains = [
+            # Tech companies
+            "@linkedin", "@facebook", "@twitter", "@github.com", "@google.com",
+            "@microsoft.com", "@apple.com", "@amazon", "@netflix", "@spotify",
+            # Marketing/Newsletter platforms
+            "@hubspot", "@sendgrid", "@mailchimp", "@constantcontact", "@mailjet",
+            "@sendinblue", "@klaviyo", "@mailgun", "@postmark", "@mandrill",
+            # Common promotional domains
+            "@digitalocean", "@grammarly", "@medium", "@substack", "@coursera",
+            "@udemy", "@harvard", "@maven.com", "@ngrok", "@anthropic.com",
+            "@atlassian", "@loom", "@notion", "@slack", "@zoom", "@stripe",
+            "@researchgate", "@screenrec", "@canva", "@figma", "@vercel",
+            # Generic automated prefixes
+            "noreply@", "no-reply@", "newsletter@", "marketing@", "hello@",
+            "notifications@", "updates@", "info@", "team@", "news@",
+            "promo@", "offers@", "deals@", "sales@", "mailer-daemon@",
+            "postmaster@", "billing@", "invoice@", "receipt@", "order@",
+            "donotreply@", "automated@", "system@", "alert@", "digest@",
+        ]
+
+        for blocked in blocked_domains:
+            if blocked in sender_email:
+                logger.info(f"BLOCKED: Automated/company email from {sender_email}")
+                return False
+
+        # === BLOCK promotional subject lines ===
+        promo_subjects = [
+            "unsubscribe", "newsletter", "digest", "weekly update", "daily digest",
+            "enroll now", "sign up", "limited time", "special offer", "% off",
+            "welcome to", "getting started with", "verify your email", "confirm your",
+            "activate your", "your order", "your invoice", "payment received",
+            "subscription", "renewal", "congratulations", "milestone", "achievement",
+            "new message", "you have", "invitation", "invite", "webinar",
+            "exclusive", "last chance", "don't miss", "reminder:", "delivery status",
+            "failed payment", "card payment", "account suspension", "payment failed",
+        ]
+
+        for promo in promo_subjects:
+            if promo in subject:
+                logger.info(f"BLOCKED: Promotional subject: {subject[:50]}")
+                return False
+
+        # === REQUIRE: Must mention CloudFlow or be clearly asking for help ===
+        # Priority 1: Must contain "cloudflow" somewhere
+        text = f"{subject} {content}"
+        if "cloudflow" in text:
+            logger.info(f"ACCEPTED: CloudFlow mentioned in email from {sender_email}")
+            return True
+
+        # Priority 2: Personal email + clear help request
+        # Check if it's a simple personal email (gmail, yahoo, outlook, etc)
+        personal_domains = ["@gmail", "@yahoo", "@outlook", "@hotmail", "@icloud", "@proton"]
+        is_personal = any(d in sender_email for d in personal_domains)
+
+        if is_personal:
+            # Must have clear support keywords in SUBJECT (not just body)
+            support_subjects = [
+                "help", "issue", "problem", "error", "bug", "not working",
+                "broken", "fix", "question", "can't", "cannot", "unable",
+                "stuck", "please help", "need help", "urgent", "support request"
+            ]
+            for kw in support_subjects:
+                if kw in subject:
+                    logger.info(f"ACCEPTED: Personal email with support subject from {sender_email}")
+                    return True
+
+        # Default: Block everything else
+        logger.info(f"BLOCKED: No clear support indicators from {sender_email}: {subject[:50]}")
+        return False
+
+    async def process_inbound_email(self, email_data: Dict[str, Any]) -> Optional[str]:
+        """
+        Process an inbound email: create ticket, generate AI response, send reply.
+
+        Args:
+            email_data: Parsed email data from poll_inbox_imap
+
+        Returns:
+            Ticket ID if successful
+        """
+        from src.services import customer_service, ticket_service
+        from src.database import queries
+        from src.schemas.ticket import TicketCreate, TicketPriority
+
+        # Filter out promotional/automated emails
+        if not self._is_support_request(email_data):
+            logger.info(f"Skipping non-support email from {email_data.get('email')}")
+            return None
+
+        try:
+            # Step 1: Find or create customer
+            customer = await customer_service.find_or_create_by_email(
+                email=email_data["email"],
+                name=email_data.get("name"),
+            )
+            logger.info(f"Email customer: {customer.id}")
+
+            # Step 2: Create conversation
+            conversation = await queries.create_conversation(
+                customer_id=customer.id,
+                channel="email",
+            )
+
+            # Step 3: Create ticket
+            ticket_data = TicketCreate(
+                customer_id=customer.id,
+                conversation_id=conversation["id"],
+                source_channel="email",
+                subject=email_data.get("subject", "Email Inquiry"),
+                priority=TicketPriority.MEDIUM,
+            )
+            ticket = await ticket_service.create_ticket(ticket_data)
+            logger.info(f"Email ticket: {ticket.id}")
+
+            # Step 4: Store customer message
+            await queries.create_message(
+                conversation_id=conversation["id"],
+                role="user",
+                content=email_data["content"],
+                channel="email",
+                direction="inbound",
+            )
+
+            # Step 5: Generate AI response
+            try:
+                from src.agent.customer_success_agent import CustomerSuccessAgent
+                agent = CustomerSuccessAgent()
+                ai_response = await agent.run(
+                    message=email_data["content"],
+                    customer_id=str(customer.id),
+                    ticket_id=str(ticket.id),
+                    channel="email",
+                    customer_name=email_data.get("name"),
+                )
+                logger.info(f"AI email response generated")
+            except Exception as e:
+                logger.error(f"AI agent failed for email: {e}")
+                ai_response = (
+                    f"Thank you for contacting CloudFlow Support!\n\n"
+                    f"We've received your message and created ticket #{str(ticket.id)[:8]}.\n"
+                    f"Our team will review your inquiry and respond shortly.\n\n"
+                    f"Best regards,\nCloudFlow Support Team"
+                )
+
+            # Step 6: Store AI response
+            await queries.create_message(
+                conversation_id=conversation["id"],
+                role="assistant",
+                content=ai_response,
+                channel="email",
+                direction="outbound",
+            )
+
+            # Step 7: Send email reply
+            await self._send_via_smtp(
+                to_email=email_data["email"],
+                subject=f"Re: {email_data.get('subject', 'Your Support Request')} [#{str(ticket.id)[:8]}]",
+                body=ai_response,
+            )
+
+            return str(ticket.id)
+
+        except Exception as e:
+            logger.error(f"Failed to process inbound email: {e}")
+            return None
 
 
 # Register handler

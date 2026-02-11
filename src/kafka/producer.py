@@ -49,16 +49,30 @@ class KafkaProducer:
             if cls._producer is not None:
                 return cls._producer
 
-            cls._producer = AIOKafkaProducer(
-                bootstrap_servers=settings.kafka_bootstrap_servers,
-                value_serializer=serialize_message,
-                key_serializer=lambda k: k.encode("utf-8") if k else None,
-                acks="all",  # Wait for all replicas
-                enable_idempotence=True,  # Exactly-once semantics
-                compression_type="gzip",
-                max_request_size=1048576,  # 1MB
-                request_timeout_ms=30000,
-            )
+            # Base configuration
+            config = {
+                "bootstrap_servers": settings.kafka_bootstrap_servers,
+                "value_serializer": serialize_message,
+                "key_serializer": lambda k: k.encode("utf-8") if k else None,
+                "acks": "all",
+                "compression_type": "gzip",
+                "max_request_size": 1048576,
+                "request_timeout_ms": 30000,
+            }
+
+            # Add SASL authentication for Upstash Kafka
+            if settings.kafka_security_protocol == "SASL_SSL":
+                config.update({
+                    "security_protocol": settings.kafka_security_protocol,
+                    "sasl_mechanism": settings.kafka_sasl_mechanism,
+                    "sasl_plain_username": settings.kafka_sasl_username,
+                    "sasl_plain_password": settings.kafka_sasl_password,
+                })
+            else:
+                # Local Kafka with idempotence
+                config["enable_idempotence"] = True
+
+            cls._producer = AIOKafkaProducer(**config)
             await cls._producer.start()
             logger.info("Kafka producer started")
             return cls._producer

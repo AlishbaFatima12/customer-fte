@@ -236,11 +236,73 @@ async def create_ticket_from_form(
         role="user",
         content=form_data["message"],
         channel="web_form",
+        direction="inbound",
     )
 
     logger.info(f"Created ticket {ticket.id} for customer {customer.email}")
 
+    # Note: Confirmation email is sent via BackgroundTasks in the API route
     return ticket
+
+
+async def send_ticket_confirmation_email(
+    customer_email: str,
+    customer_name: Optional[str],
+    ticket_id: str,
+    subject: str,
+) -> bool:
+    """
+    Send confirmation email to customer after ticket submission.
+
+    Confirms ticket was received and provides ticket ID for tracking.
+    """
+    from src.channels.gmail_handler import GmailHandler
+
+    name = customer_name or "Valued Customer"
+    short_id = ticket_id[:8].upper()
+
+    confirmation_body = f"""Hi {name},
+
+Thank you for contacting CloudFlow Support!
+
+We have received your support request and created a ticket for you.
+
+📋 TICKET DETAILS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Ticket ID: CF-{short_id}
+Subject: {subject}
+Status: Open
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+What happens next:
+1. Our AI assistant is analyzing your request
+2. You'll receive a detailed response shortly
+3. You can track your ticket using ID: CF-{short_id}
+
+If you need to add more information, simply reply to this email.
+
+For urgent issues, please include "URGENT" in your subject line.
+
+Best regards,
+CloudFlow Support Team
+
+---
+This is an automated confirmation. Your ticket is being processed.
+"""
+
+    try:
+        gmail = GmailHandler()
+        success = await gmail.send_email(
+            to_email=customer_email,
+            subject=f"✅ Ticket Received - CF-{short_id}: {subject}",
+            body=confirmation_body,
+        )
+        if success:
+            logger.info(f"Confirmation email sent to {customer_email} for ticket {ticket_id}")
+        return success
+    except Exception as e:
+        logger.error(f"Failed to send confirmation email: {e}")
+        return False
 
 
 # Register handler

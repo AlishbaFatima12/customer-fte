@@ -39,10 +39,19 @@ class Settings(BaseSettings):
     database_max_pool_size: int = Field(default=20)
 
     # ==========================================================================
-    # Kafka
+    # Redis (Upstash Redis for async queue)
+    # ==========================================================================
+    redis_url: str = Field(default="redis://localhost:6379")
+
+    # ==========================================================================
+    # Kafka (supports Upstash Kafka with SASL authentication)
     # ==========================================================================
     kafka_bootstrap_servers: str = Field(default="localhost:9092")
     kafka_consumer_group: str = Field(default="customer-fte-workers")
+    kafka_sasl_username: str = Field(default="")
+    kafka_sasl_password: str = Field(default="")
+    kafka_security_protocol: str = Field(default="PLAINTEXT")  # SASL_SSL for Upstash
+    kafka_sasl_mechanism: str = Field(default="PLAIN")  # SCRAM-SHA-256 for Upstash
 
     # ==========================================================================
     # OpenAI
@@ -75,7 +84,7 @@ class Settings(BaseSettings):
     # ==========================================================================
     api_rate_limit_requests: int = Field(default=100)
     api_rate_limit_period: int = Field(default=60)
-    cors_origins: str = Field(default="http://localhost:3000,http://localhost:5173")
+    cors_origins: str = Field(default="*")  # Allow all for local dev (file:// URLs)
 
     # ==========================================================================
     # Escalation
@@ -95,6 +104,8 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> List[str]:
         """Parse CORS origins from comma-separated string."""
+        if self.cors_origins.strip() == "*":
+            return ["*"]
         return [origin.strip() for origin in self.cors_origins.split(",")]
 
     @property

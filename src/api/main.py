@@ -4,6 +4,7 @@ Main application with CORS, startup/shutdown events, and error handlers.
 """
 
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
@@ -14,6 +15,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.config import settings
+
+# Set OpenAI API key in environment for agents SDK
+if settings.openai_api_key and not os.environ.get("OPENAI_API_KEY"):
+    os.environ["OPENAI_API_KEY"] = settings.openai_api_key
 from src.database import connection as db
 from src.kafka import producer as kafka
 
@@ -71,11 +76,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # CORS middleware
+    # CORS middleware - allow all origins for local file:// testing
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins_list,
-        allow_credentials=True,
+        allow_origins=["*"],
+        allow_credentials=False,  # Must be False when using wildcard origin
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -116,12 +121,13 @@ def create_app() -> FastAPI:
         )
 
     # Include routers
-    from src.api.routes import health_router, support_router, webhooks_router, reports_router
+    from src.api.routes import health_router, support_router, webhooks_router, reports_router, admin_router
 
     app.include_router(health_router, tags=["Health"])
     app.include_router(support_router, prefix="/api/support", tags=["Support"])
     app.include_router(webhooks_router, prefix="/webhooks", tags=["Webhooks"])
     app.include_router(reports_router, prefix="/api/reports", tags=["Reports"])
+    app.include_router(admin_router, prefix="/api/admin", tags=["Admin"])
 
     return app
 

@@ -364,6 +364,7 @@ async def send_response(
                     role="assistant",
                     content=response,
                     channel=channel,
+                    direction="outbound",
                 )
 
         logger.info(f"Sent response for ticket {ticket_id} via {channel}")

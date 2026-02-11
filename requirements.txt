@@ -14,6 +14,9 @@ alembic>=1.13.0
 # Kafka
 aiokafka>=0.10.0
 
+# Redis (async queue)
+redis>=5.0.0
+
 # OpenAI
 openai>=1.12.0
 openai-agents>=0.0.3
